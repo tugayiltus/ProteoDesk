@@ -4,6 +4,8 @@ use serde_json::{Map, Value};
 
 #[cfg(feature = "flutter")]
 pub mod account;
+#[cfg(not(target_os = "ios"))]
+mod device_requests;
 pub mod downloader;
 mod http_client;
 pub mod record_upload;

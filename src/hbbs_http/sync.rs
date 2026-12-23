@@ -107,6 +107,8 @@ async fn start_hbbs_sync_async() {
     let mut last_sent = None;
     let mut info_uploaded = InfoUploaded::default();
     let mut sysinfo_ver = "".to_owned();
+    // The server and the ID for which this process has asked for pending work.
+    let mut asked_pending = None;
     loop {
         tokio::select! {
             _ = interval.tick() => {
@@ -253,7 +255,7 @@ async fn start_hbbs_sync_async() {
                 }
                 let modified_at = LocalConfig::get_option("strategy_timestamp").parse::<i64>().unwrap_or(0);
                 v["modified_at"] = json!(modified_at);
-                let response = crate::post_request(url, v.to_string(), "").await;
+                let response = crate::post_request(url.clone(), v.to_string(), "").await;
                 if let Err(err) = &response {
                     hbb_common::throttled_log!(API_LOG_INTERVAL, warn, "Heartbeat failed: {err:?}");
                 }
@@ -291,6 +293,15 @@ async fn start_hbbs_sync_async() {
                                 }
                             }
                         }
+                        // Once after the start, because only a device that has proven itself gets the hint.
+                        let first = asked_pending.as_ref() != Some(&(url.clone(), id.clone()));
+                        if first || rsp.remove("proteodesk_pending") == Some(Value::Bool(true)) {
+                            let address = url.trim_end_matches("/api/heartbeat");
+                            if let Err(err) = super::device_requests::handle_pending(address).await {
+                                hbb_common::throttled_log!(API_LOG_INTERVAL, warn, "Asking for pending work failed: {err:?}");
+                            }
+                            asked_pending = Some((url, id));
+                        }
                     }
                 }
             }
@@ -309,7 +320,7 @@ fn heartbeat_url() -> String {
     format!("{}/api/heartbeat", url)
 }
 
-const BLOCKED_CONFIG_OPTIONS: &[&str] = &[
+pub(super) const BLOCKED_CONFIG_OPTIONS: &[&str] = &[
     // Server endpoints and trust.
     keys::OPTION_CUSTOM_RENDEZVOUS_SERVER,
     "rendezvous-servers",
@@ -357,7 +368,7 @@ fn filter_config_options(options: &mut HashMap<String, String>) {
     options.retain(|key, _| !BLOCKED_CONFIG_OPTIONS.contains(&key.as_str()));
 }
 
-async fn handle_config_options(
+pub(super) async fn handle_config_options(
     mut config_options: HashMap<String, String>,
 ) -> hbb_common::ResultType<()> {
     filter_config_options(&mut config_options);
