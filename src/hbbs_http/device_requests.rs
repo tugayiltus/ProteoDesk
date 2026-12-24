@@ -1,5 +1,5 @@
 //! Requests in which the device proves itself with its own key: it asks the management service for its
-//! strategy, applies it and reports the result.
+//! strategy and for a change of its ID, carries them out and reports the result.
 
 use super::{create_http_client_async_with_url_strict, sync};
 use base::config::keys;
@@ -7,6 +7,9 @@ use hbb_common::{
     bail,
     config::{self, Config},
     log,
+    protobuf::Message as _,
+    rendezvous_proto::{register_pk_response, rendezvous_message, RegisterPk, RendezvousMessage},
+    socket_client,
     sodiumoxide::crypto::sign,
     ResultType,
 };
@@ -17,6 +20,9 @@ use std::{collections::HashMap, time::Duration};
 
 const CONTEXT: &str = "proteodesk-device-proof-v1";
 const TIMEOUT: Duration = Duration::from_secs(12);
+/// hbbs refuses more than three registrations of one ID within a few seconds.
+const REGISTER_ATTEMPTS: usize = 3;
+const REGISTER_ANSWER_MS: u64 = 3_000;
 
 #[derive(Deserialize)]
 struct Challenge {
@@ -26,6 +32,13 @@ struct Challenge {
 #[derive(Deserialize)]
 struct Pending {
     strategy: Option<Strategy>,
+    id_change: Option<IdChange>,
+}
+
+#[derive(Deserialize)]
+struct IdChange {
+    number: i64,
+    id: String,
 }
 
 #[derive(Deserialize)]
@@ -34,13 +47,21 @@ struct Strategy {
     options: HashMap<String, String>,
 }
 
-/// Fetches what waits for this device, applies it and reports what the device did not take over.
+/// Fetches what waits for this device, carries it out and reports the result.
 /// `address` is the configured API server without a slash at the end.
 pub(super) async fn handle_pending(address: &str) -> ResultType<()> {
     let answer = send(address, "pending", &json!({})).await?;
-    let Some(Strategy { revision, options }) = serde_json::from_str::<Pending>(&answer)?.strategy else {
-        return Ok(());
-    };
+    let Pending { strategy, id_change } = serde_json::from_str(&answer)?;
+    if let Some(strategy) = strategy {
+        take_strategy(address, strategy).await?;
+    }
+    if let Some(change) = id_change {
+        change_id(address, change).await?;
+    }
+    Ok(())
+}
+
+async fn take_strategy(address: &str, Strategy { revision, options }: Strategy) -> ResultType<()> {
     let rejected = apply(options).await;
     if !rejected.is_empty() {
         log::warn!("Options of strategy revision {revision} that were not applied: {rejected:?}");
@@ -49,6 +70,66 @@ pub(super) async fn handle_pending(address: &str) -> ResultType<()> {
     send(address, "result", &report).await?;
     log::info!("Strategy revision {revision} reported");
     Ok(())
+}
+
+/// Registers the new ID next to the old one and uses it only after the management service moved the device.
+/// Until then every failure leaves the old ID in use, and the service offers the change again.
+async fn change_id(address: &str, IdChange { number, id }: IdChange) -> ResultType<()> {
+    let applied = hbb_common::is_valid_custom_id(&id) && register_everywhere(&id).await?;
+    let report = json!({ "id_change": { "number": number, "applied": applied } });
+    send(address, "result", &report).await?;
+    if applied {
+        Config::set_key_confirmed(false);
+        Config::set_id(&id);
+        log::info!("Change {number} gave this device the ID {id}");
+    } else {
+        log::warn!("The ID {id} of change {number} is not available");
+    }
+    Ok(())
+}
+
+async fn register_everywhere(id: &str) -> ResultType<bool> {
+    let servers = Config::get_rendezvous_servers();
+    if servers.is_empty() {
+        bail!("There is no ID server to register at");
+    }
+    for server in servers {
+        if !register(&crate::check_port(server, config::RENDEZVOUS_PORT), id).await? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Asks one hbbs for an ID with the key of this device, from a socket of its own. Returns false when another
+/// device has the ID. No answer and every other refusal is an error, because a later attempt can succeed.
+async fn register(server: &str, id: &str) -> ResultType<bool> {
+    use register_pk_response::Result::*;
+    let (mut socket, server) = socket_client::new_udp_for(server, config::CONNECT_TIMEOUT).await?;
+    let mut message = RendezvousMessage::new();
+    message.set_register_pk(RegisterPk {
+        id: id.to_owned(),
+        uuid: hbb_common::get_uuid().into(),
+        pk: Config::get_key_pair().1.into(),
+        no_register_device: Config::no_register_device(),
+        ..Default::default()
+    });
+    for _ in 0..REGISTER_ATTEMPTS {
+        socket.send(&message, server.clone()).await?;
+        let Some(received) = socket.next_timeout(REGISTER_ANSWER_MS).await else {
+            continue;
+        };
+        let answer = RendezvousMessage::parse_from_bytes(&received?.0)?;
+        let Some(rendezvous_message::Union::RegisterPkResponse(answer)) = answer.union else {
+            continue;
+        };
+        return match answer.result.enum_value() {
+            Ok(OK) => Ok(true),
+            Ok(UUID_MISMATCH | ID_EXISTS | INVALID_ID_FORMAT) => Ok(false),
+            other => bail!("The ID server did not register the new ID: {other:?}"),
+        };
+    }
+    bail!("The ID server did not answer")
 }
 
 /// The proof covers the address, and the certificate is always checked: otherwise a server in between could
@@ -109,7 +190,13 @@ fn signed_message(purpose: &str, address: &str, id: &str, challenge: &str, body:
 async fn apply(options: HashMap<String, String>) -> Vec<String> {
     let (accepted, refused): (HashMap<_, _>, HashMap<_, _>) =
         options.into_iter().partition(|(name, _)| is_settable(name));
-    if let Err(error) = sync::handle_config_options(accepted.clone()).await {
+    // The privileged capture service keeps its own copy of allow-drm-capture, see sync.rs.
+    #[cfg(all(target_os = "linux", feature = "drm"))]
+    let drm_capture_was_on = crate::platform::linux::drm_capture_enabled();
+    let stored = sync::handle_config_options(accepted.clone()).await;
+    #[cfg(all(target_os = "linux", feature = "drm"))]
+    crate::platform::linux::sync_drm_capture_to_service(drm_capture_was_on).await;
+    if let Err(error) = stored {
         log::error!("Strategy options were not stored: {error}");
     }
     let defaults = config::DEFAULT_SETTINGS.read().unwrap().clone();
@@ -167,6 +254,60 @@ mod tests {
         assert!(is_in_effect("", "Y", Some(&default)));
         assert!(!is_in_effect("", "N", Some(&default)));
         assert!(!is_in_effect("N", "Y", Some(&default)));
+    }
+
+    /// An hbbs that leaves the first `silent` requests without an answer.
+    async fn register_at(silent: usize, result: register_pk_response::Result) -> ResultType<bool> {
+        let hbbs = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let address = hbbs.local_addr().unwrap().to_string();
+        let answers = tokio::spawn(async move {
+            let mut buffer = [0; 1024];
+            for number in 0.. {
+                let (length, client) = hbbs.recv_from(&mut buffer).await.unwrap();
+                let request = RendezvousMessage::parse_from_bytes(&buffer[..length]).unwrap();
+                assert_eq!(request.register_pk().id, "front-desk");
+                assert_eq!(request.register_pk().pk, Config::get_key_pair().1);
+                if number >= silent {
+                    let mut answer = RendezvousMessage::new();
+                    answer.set_register_pk_response(hbb_common::rendezvous_proto::RegisterPkResponse {
+                        result: result.into(),
+                        ..Default::default()
+                    });
+                    hbbs.send_to(&answer.write_to_bytes().unwrap(), client).await.unwrap();
+                }
+            }
+        });
+        let registered = register(&address, "front-desk").await;
+        answers.abort();
+        registered
+    }
+
+    #[tokio::test]
+    async fn an_id_is_taken_only_when_hbbs_accepts_it() {
+        use register_pk_response::Result::*;
+        assert!(register_at(0, OK).await.unwrap());
+        for refused in [UUID_MISMATCH, ID_EXISTS, INVALID_ID_FORMAT] {
+            assert!(!register_at(0, refused).await.unwrap(), "{refused:?}");
+        }
+        for unclear in [TOO_FREQUENT, SERVER_ERROR, NOT_SUPPORT, NOT_DEPLOYED] {
+            assert!(register_at(0, unclear).await.is_err(), "{unclear:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_lost_registration_is_sent_again() {
+        use register_pk_response::Result::OK;
+        assert!(register_at(1, OK).await.unwrap());
+        assert!(register_at(REGISTER_ATTEMPTS, OK).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn a_failed_report_keeps_the_old_id() {
+        let before = Config::get_id();
+        // The service cannot be reached over HTTP, so the change must not take effect. "no" is not a valid ID.
+        let change = IdChange { number: 1, id: "no".to_owned() };
+        assert!(change_id("http://127.0.0.1:9", change).await.is_err());
+        assert_eq!(Config::get_id(), before);
     }
 
     #[tokio::test]
