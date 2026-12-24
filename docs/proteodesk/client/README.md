@@ -6,7 +6,7 @@
 | Status | Baseline. ProteoDesk has no client release yet |
 | Tested | Stock RustDesk client 1.5.5 with stock server 1.1.16, Linux arm64 |
 | Not tested | Windows, macOS, Android, iOS and Linux amd64 |
-| Last verified | 2026-12-22 |
+| Last verified | 2026-12-24 |
 
 This repository starts from the RustDesk client source. Until ProteoDesk has its own packages, use the stock RustDesk 1.5.5 client.
 
@@ -50,7 +50,7 @@ Other local users may see the token in the process list while the command runs. 
 
 Running the command again changes nothing. Each machine needs its own ID and machine ID, so remove both from an image before you copy it. That step has not been tested.
 
-An enrolled entry records the public key that the machine reported. It is not yet proof of the machine's identity.
+An enrolled entry records the public key that the machine reported. The stock client never proves that it holds this key. The ProteoDesk client does so when it starts, and the machine is then a verified device. If you enroll a machine while its client is running, restart the client.
 
 ## Assign a machine
 
@@ -64,6 +64,20 @@ An enrolled entry records the public key that the machine reported. It is not ye
 | `--address_book_tag`, `--address_book_alias`, `--address_book_note` | Details of that entry |
 
 Expected result: `Done!`. The other options of the stock client, such as `--strategy_name`, `--address_book_password`, `--note`, `--device_username` and `--device_name`, are refused and nothing is changed. The stock client returns exit code 0 even when the server refuses, so a script must check for `Done!`.
+
+## What a ProteoDesk client does in addition
+
+This was tested with a client built from this repository on Linux arm64, as a verified device. There is no package of it yet, and the stock client does none of this.
+
+| Order from the console | What the client does |
+|---|---|
+| Strategy | Sets the listed options and reports which ones it refused. A later strategy or its removal is taken over in the same way |
+| New ID | Registers the new ID with the ID server, keeps its key, and reports the result. The machine cannot be reached for up to about 40 seconds |
+| End a session | Closes that connection and confirms it |
+
+The client asks for these orders itself. The server needs no open port on the machine. It proves its key for each answer that changes something, so another machine cannot answer in its name.
+
+The client also reports the start and end of connections, the start of file transfers and refused access attempts. It does not report the content of files, the screen or typed text. Tell the people who use the machine about these records if the law where you are requires it. An administrator sets how long they are kept, see the [web guide](../../../../server/docs/proteodesk/web/README.md#read-the-logs).
 
 ## Problems
 

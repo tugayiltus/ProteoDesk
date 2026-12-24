@@ -50,6 +50,12 @@ pub fn signal_receiver() -> broadcast::Receiver<Vec<i32>> {
     SENDER.lock().unwrap().subscribe()
 }
 
+/// Asks these connections to close.
+pub(super) fn close_connections(ids: Vec<i32>) {
+    // It fails only when no connection listens, and then there is none to close.
+    SENDER.lock().unwrap().send(ids).ok();
+}
+
 #[cfg(not(any(target_os = "ios")))]
 fn start_hbbs_sync() -> broadcast::Sender<Vec<i32>> {
     let (tx, _rx) = broadcast::channel::<Vec<i32>>(16);

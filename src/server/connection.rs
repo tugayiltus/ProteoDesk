@@ -196,6 +196,8 @@ lazy_static::lazy_static! {
     static ref LOGIN_FAILURES: [Arc::<Mutex<HashMap<String, (i32, i32, i32)>>>; 3] = Default::default();
     static ref SESSIONS: Arc::<Mutex<HashMap<SessionKey, Session>>> = Default::default();
     static ref ALIVE_CONNS: Arc::<Mutex<Vec<i32>>> = Default::default();
+    // The connections that a service knows by its own reference.
+    static ref REFERENCED_CONNS: Mutex<Vec<(i32, String)>> = Default::default();
     pub static ref AUTHED_CONNS: Arc::<Mutex<Vec<AuthedConn>>> = Default::default();
     pub static ref CONTROL_PERMISSIONS_ARRAY: Arc::<Mutex<Vec<(i32, ControlPermissions)>>> = Default::default();
     static ref WAKELOCK_SENDER: Arc::<Mutex<std::sync::mpsc::Sender<(usize, usize)>>> = Arc::new(Mutex::new(start_wakelock_thread()));
@@ -593,7 +595,8 @@ impl Connection<'_> {
         // Android is not supported yet, so we always set control_permissions to None.
         #[cfg(target_os = "android")]
         let control_permissions = None;
-        let _raii_id = raii::ConnectionID::new(id);
+        let audit_ref = controlled_context.as_ref().map(|c| c.conn_audit_ref.as_str());
+        let _raii_id = raii::ConnectionID::new(id, audit_ref.unwrap_or_default());
         let _raii_control_permissions_id =
             raii::ControlPermissionsID::new(id, &control_permissions);
         let salt = Config::get_effective_permanent_password_salt();
@@ -5923,6 +5926,13 @@ impl Connection<'_> {
         ALIVE_CONNS.lock().unwrap().clone()
     }
 
+    /// Whether this is still the connection that the service knows by the reference. The numbers start again
+    /// with the program, so a number alone may name another connection.
+    pub fn is_alive(id: i32, audit_ref: &str) -> bool {
+        let conns = REFERENCED_CONNS.lock().unwrap();
+        conns.iter().any(|(alive, reference)| *alive == id && reference == audit_ref)
+    }
+
     #[cfg(windows)]
     fn portable_check(&mut self) {
         if self.portable.is_installed || !self.is_remote() || !self.keyboard {
@@ -7151,8 +7161,11 @@ mod raii {
     pub struct ConnectionID(i32);
 
     impl ConnectionID {
-        pub fn new(id: i32) -> Self {
+        pub fn new(id: i32, audit_ref: &str) -> Self {
             ALIVE_CONNS.lock().unwrap().push(id);
+            if !audit_ref.is_empty() {
+                REFERENCED_CONNS.lock().unwrap().push((id, audit_ref.to_owned()));
+            }
             Self(id)
         }
     }
@@ -7161,6 +7174,7 @@ mod raii {
         fn drop(&mut self) {
             let mut active_conns_lock = ALIVE_CONNS.lock().unwrap();
             active_conns_lock.retain(|&c| c != self.0);
+            REFERENCED_CONNS.lock().unwrap().retain(|(id, _)| *id != self.0);
         }
     }
 
@@ -8267,5 +8281,18 @@ mod test {
         // is all three fields, and either of those is someone else's screen to lock.
         assert!(!replaced_by(&conn(3, remote, key(8, "peer")), 2, &mine));
         assert!(!replaced_by(&conn(3, remote, key(7, "other")), 2, &mine));
+    }
+
+    #[test]
+    fn a_connection_is_known_by_its_number_and_reference() {
+        let connection = raii::ConnectionID::new(9001, "first");
+        assert!(Connection::is_alive(9001, "first"));
+        assert!(!Connection::is_alive(9001, "second"));
+        assert!(!Connection::is_alive(9002, "first"));
+        drop(connection);
+        assert!(!Connection::is_alive(9001, "first"));
+        // Without a reference no order can name it.
+        let _connection = raii::ConnectionID::new(9003, "");
+        assert!(!Connection::is_alive(9003, ""));
     }
 }

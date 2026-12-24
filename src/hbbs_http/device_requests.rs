@@ -1,7 +1,8 @@
 //! Requests in which the device proves itself with its own key: it asks the management service for its
-//! strategy and for a change of its ID, carries them out and reports the result.
+//! strategy, for a change of its ID and for sessions to end, carries them out and reports the result.
 
 use super::{create_http_client_async_with_url_strict, sync};
+use crate::Connection;
 use base::config::keys;
 use hbb_common::{
     bail,
@@ -23,6 +24,9 @@ const TIMEOUT: Duration = Duration::from_secs(12);
 /// hbbs refuses more than three registrations of one ID within a few seconds.
 const REGISTER_ATTEMPTS: usize = 3;
 const REGISTER_ANSWER_MS: u64 = 3_000;
+/// Together ten seconds, in which the service still offers the order.
+const END_CHECKS: usize = 100;
+const END_CHECK_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Deserialize)]
 struct Challenge {
@@ -33,6 +37,15 @@ struct Challenge {
 struct Pending {
     strategy: Option<Strategy>,
     id_change: Option<IdChange>,
+    #[serde(default)]
+    disconnects: Vec<Disconnect>,
+}
+
+#[derive(Deserialize)]
+struct Disconnect {
+    number: i64,
+    conn_id: i32,
+    conn_audit_ref: String,
 }
 
 #[derive(Deserialize)]
@@ -51,7 +64,17 @@ struct Strategy {
 /// `address` is the configured API server without a slash at the end.
 pub(super) async fn handle_pending(address: &str) -> ResultType<()> {
     let answer = send(address, "pending", &json!({})).await?;
-    let Pending { strategy, id_change } = serde_json::from_str(&answer)?;
+    let Pending {
+        strategy,
+        id_change,
+        disconnects,
+    } = serde_json::from_str(&answer)?;
+    for order in disconnects {
+        // A session that does not end must not keep back the rest. The service offers the order again.
+        if let Err(err) = disconnect(address, &order).await {
+            log::warn!("Disconnect {} was not completed: {err:?}", order.number);
+        }
+    }
     if let Some(strategy) = strategy {
         take_strategy(address, strategy).await?;
     }
@@ -59,6 +82,37 @@ pub(super) async fn handle_pending(address: &str) -> ResultType<()> {
         change_id(address, change).await?;
     }
     Ok(())
+}
+
+/// Ends a session and reports it. A session that is already gone is reported too.
+async fn disconnect(address: &str, order: &Disconnect) -> ResultType<()> {
+    end(order.conn_id, || {
+        Connection::is_alive(order.conn_id, &order.conn_audit_ref)
+    })
+    .await?;
+    send(
+        address,
+        "result",
+        &json!({ "disconnect": { "number": order.number } }),
+    )
+    .await?;
+    log::info!("Disconnect {} reported", order.number);
+    Ok(())
+}
+
+/// Closes a connection and waits until it is gone.
+async fn end(id: i32, is_alive: impl Fn() -> bool) -> ResultType<()> {
+    if !is_alive() {
+        return Ok(());
+    }
+    sync::close_connections(vec![id]);
+    for _ in 0..END_CHECKS {
+        if !is_alive() {
+            return Ok(());
+        }
+        hbb_common::tokio::time::sleep(END_CHECK_INTERVAL).await;
+    }
+    bail!("connection {id} is still open")
 }
 
 async fn take_strategy(address: &str, Strategy { revision, options }: Strategy) -> ResultType<()> {
@@ -314,5 +368,33 @@ mod tests {
     async fn a_proof_is_only_sent_over_https() {
         let refused = send("http://127.0.0.1:9", "pending", &json!({})).await.unwrap_err();
         assert!(refused.to_string().contains("requires HTTPS"), "{refused}");
+    }
+
+    #[tokio::test]
+    async fn a_session_is_reported_only_after_it_has_ended() {
+        let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let mut orders = sync::signal_receiver();
+        let session = alive.clone();
+        let closing = tokio::spawn(async move {
+            // Another test may ask for another connection.
+            while orders.recv().await.unwrap() != [41] {}
+            tokio::time::sleep(END_CHECK_INTERVAL * 3).await;
+            session.store(false, std::sync::atomic::Ordering::SeqCst);
+        });
+        let is_alive = || alive.load(std::sync::atomic::Ordering::SeqCst);
+        end(41, is_alive).await.unwrap();
+        assert!(!is_alive());
+        closing.await.unwrap();
+        // Nobody is asked for a session that is already gone.
+        let mut orders = sync::signal_receiver();
+        end(42, || false).await.unwrap();
+        while let Ok(ids) = orders.try_recv() {
+            assert_ne!(ids, [42]);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_session_that_does_not_end_is_an_error() {
+        assert!(end(43, || true).await.is_err());
     }
 }
