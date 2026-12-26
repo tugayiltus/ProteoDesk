@@ -1,7 +1,8 @@
 //! Makes a release for the test of the Windows package. Its keys are thrown away after the test.
 //!
 //! `test_release keys <folder>` makes the keys and the root of trust `1.root.json`.
-//! `test_release sign <folder> <files> <incoming>` signs the files with them.
+//! `test_release sign <folder> <files> <incoming> <version>` signs the files with them. A later release needs metadata
+//! with a higher version.
 
 #[path = "../tests/publisher/mod.rs"]
 mod publisher;
@@ -19,10 +20,12 @@ async fn main() {
             std::fs::create_dir_all(folder).unwrap();
             Publisher::new(Path::new(folder)).await;
         }
-        ["sign", folder, files, incoming] => {
+        ["sign", folder, files, incoming, version] => {
             let publisher = Publisher::open(Path::new(folder));
-            publisher.sign(&Signing::new(1), Path::new(files), Path::new(incoming)).await;
+            publisher
+                .sign(&Signing::new(version.parse().unwrap()), Path::new(files), Path::new(incoming))
+                .await;
         }
-        _ => panic!("usage: test_release keys <folder> | sign <folder> <files> <incoming>"),
+        _ => panic!("usage: test_release keys <folder> | sign <folder> <files> <incoming> <version>"),
     }
 }

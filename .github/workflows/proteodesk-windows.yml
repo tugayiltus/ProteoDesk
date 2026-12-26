@@ -202,21 +202,44 @@ jobs:
           cd ../..
           mv target/release/rustdesk-portable-packer.exe "$RUNNER_TEMP/packages/$CLIENT_NAME.exe"
 
+      # A package with a higher number and the same program does not show that the new program starts after an update.
+      # Cargo builds only the client itself again. The changed files are put back and never committed.
+      - name: Build the client again with a higher version
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
+          next="${version%.*}.$((${version##*.} + 2))"
+          files=(Cargo.toml Cargo.lock flutter/pubspec.yaml)
+          sed -i "s/^version = \"$version\"/version = \"$next\"/" Cargo.toml
+          sed -i "s/^version: $version+/version: $next+/" flutter/pubspec.yaml
+          # The build uses --locked. This writes the new version of the client to the lock file and must change nothing else.
+          cargo update --workspace
+          git diff --numstat -- "${files[@]}" | tee "$RUNNER_TEMP/logs/next-version.log"
+          test "$(grep -c $'^1\t1\t' "$RUNNER_TEMP/logs/next-version.log")" = "${#files[@]}"
+          python build.py --portable --flutter --skip-portable-pack --hwcodec --vram 2>&1 | tee "$RUNNER_TEMP/logs/build-next.log"
+          git checkout -- "${files[@]}"
+          mv flutter/build/windows/x64/runner/Release rustdesk-next
+          mv rustdesk-next/rustdesk.exe "rustdesk-next/$CLIENT_NAME.exe"
+          cp -r rustdesk/{proteodesk-update.exe,printer_driver_adapter.dll,usbmmidd_v2,drivers} rustdesk-next/
+          echo "NEXT_VERSION=$next" >> "$GITHUB_ENV"
+
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
         with:
           msbuild-architecture: x86
 
-      - name: Make two msi packages, the second with a higher version
+      # The second one has a higher version but the program of the first, the third has the program of its version.
+      - name: Make three msi packages, each with a higher version
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
           newer="${version%.*}.$((${version##*.} + 1))"
-          for number in "$version" "$newer"; do
+          for package in "$version rustdesk" "$newer rustdesk" "$NEXT_VERSION rustdesk-next"; do
+            read -r number program <<< "$package"
             # The script changes its folder, so each package gets its own copy.
             cp -r res/msi "res/msi-$number"
             pushd "res/msi-$number"
-            python preprocess.py -d ../../rustdesk --app-name "$CLIENT_NAME" -m "$CLIENT_NAME" -v "$number" \
+            python preprocess.py -d "../../$program" --app-name "$CLIENT_NAME" -m "$CLIENT_NAME" -v "$number" \
               --revision-version 0 --conn-type "$CLIENT_CONNECTIONS"
             nuget restore msi.sln
             msbuild.exe msi.sln -p:Configuration=Release -p:Platform=x64 -p:TargetVersion=Windows10 \
@@ -224,8 +247,11 @@ jobs:
             mv Package/bin/x64/Release/en-us/Package.msi "$RUNNER_TEMP/packages/$CLIENT_NAME-$number.msi"
             popd
           done
-          echo "MSI=$CLIENT_NAME-$version.msi" >> "$GITHUB_ENV"
-          echo "NEWER_MSI=$CLIENT_NAME-$newer.msi" >> "$GITHUB_ENV"
+          {
+            echo "MSI=$CLIENT_NAME-$version.msi"
+            echo "NEWER_MSI=$CLIENT_NAME-$newer.msi"
+            echo "NEXT_MSI=$CLIENT_NAME-$NEXT_VERSION.msi"
+          } >> "$GITHUB_ENV"
 
       - name: Report checksums, sources and signature status
         shell: pwsh
@@ -245,7 +271,7 @@ jobs:
       - name: List the checksums of all files
         run: |
           set -euo pipefail
-          { find rustdesk -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
+          { find rustdesk rustdesk-next -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
             while read -r file; do echo "$(sha256sum < "$file" | cut -d ' ' -f 1)  ${file#"$(cygpath "$RUNNER_TEMP")/"}"; done > "$RUNNER_TEMP/checksums.txt"
           test -s "$RUNNER_TEMP/checksums.txt"
 
@@ -272,7 +298,8 @@ jobs:
           Set-ItemProperty $policy -Name Logging -Value voicewarmup
           $packages = "$env:RUNNER_TEMP\packages"
           ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
-            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -RustVersion $env:UPDATE_RUST_VERSION
+            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -NextMsi "$packages\$env:NEXT_MSI" `
+            -RustVersion $env:UPDATE_RUST_VERSION
 
       # An artifact cannot hold files of two drives.
       - name: Collect the logs of the client
