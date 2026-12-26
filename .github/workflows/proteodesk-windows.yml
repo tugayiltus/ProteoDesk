@@ -1,0 +1,244 @@
+name: ProteoDesk Windows package
+
+# Builds the Windows client with the profile of the tests, makes the packages and installs them on the runner.
+# Versions, patches and downloads follow the job build-for-windows-flutter of the upstream flutter-build.yml.
+# Keep them in step when upstream changes them. The packages are not published and have no signature.
+on:
+  pull_request:
+    branches:
+      - proteodesk/develop
+    paths:
+      - .github/workflows/proteodesk-windows.yml
+      - .github/workflows/proteodesk-bridge.yml
+      - tools/proteodesk/client_profile.py
+      - tools/proteodesk/windows-package-test.ps1
+      - tools/proteodesk/profiles/**
+      - libs/portable/**
+      - res/msi/**
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  TRIPLET: x64-windows-static
+  CLIENT_PROFILE: tools/proteodesk/profiles/test
+
+jobs:
+  bridge:
+    name: Bridge
+    uses: ./.github/workflows/proteodesk-bridge.yml
+
+  package:
+    name: Build and test the packages
+    needs: bridge
+    runs-on: windows-2022
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Fetch the generated bridge
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: flutter-bridge
+          path: .
+
+      - name: Check and apply the profile
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/vcpkg-cache"
+          python tools/proteodesk/client_profile.py "$CLIENT_PROFILE" --apply
+          echo "VCPKG_BINARY_SOURCES=clear;files,$(cygpath -m "$RUNNER_TEMP")/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
+
+      - name: Install LLVM and Clang
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      # The runner image no longer has unzip, which flutter-action needs. Same step as in flutter-build.yml.
+      - name: Ensure unzip is available for Flutter
+        run: |
+          if ! command -v unzip >/dev/null; then
+            choco install unzip --yes --no-progress
+            echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Patch Flutter and take the engine of upstream
+        run: |
+          set -euo pipefail
+          flutter precache --windows
+          flutter_root="$(dirname "$(dirname "$(command -v flutter)")")"
+          git -C "$flutter_root" apply "$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o engine.zip https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
+          echo "ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e  engine.zip" | sha256sum -c -
+          7z x -y -oengine engine.zip > logs/engine.log
+          cp -rf engine/* "$flutter_root/bin/cache/artifacts/engine/windows-x64-release/"
+
+      - name: Get Dart packages
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: proteodesk-windows
+
+      - name: Restore built vcpkg packages
+        id: vcpkg
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('vcpkg.json', 'res/vcpkg/**') }}
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Install vcpkg dependencies
+        env:
+          VCPKG_DEFAULT_HOST_TRIPLET: ${{ env.TRIPLET }}
+        run: |
+          set -euo pipefail
+          "$VCPKG_ROOT/vcpkg" install --triplet "$TRIPLET" --x-install-root="$VCPKG_ROOT/installed" \
+            2>&1 | tee "$RUNNER_TEMP/logs/vcpkg.log"
+
+      - name: Save built vcpkg packages
+        if: steps.vcpkg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: ${{ steps.vcpkg.outputs.cache-primary-key }}
+
+      - name: Build the client
+        run: |
+          set -euo pipefail
+          python build.py --portable --flutter --skip-portable-pack --hwcodec --vram 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
+          mv flutter/build/windows/x64/runner/Release rustdesk
+          mv rustdesk/rustdesk.exe "rustdesk/$CLIENT_NAME.exe"
+
+      - name: Add the drivers of upstream
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o display.zip https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip
+          curl -fsSL --retry 3 -o printer.zip https://github.com/rustdesk/hbb_common/releases/download/driver/rustdesk_printer_driver_v4-1.4.zip
+          curl -fsSL --retry 3 -o adapter.zip https://github.com/rustdesk/hbb_common/releases/download/driver/printer_driver_adapter.zip
+          sha256sum -c - <<'SUMS'
+          629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51  display.zip
+          c4cf4d3b48c4d9079b243edc43bb1db03b076282bc259c9f49883e9db20fa8b5  printer.zip
+          e90e5d52c8807b4c6293c78a52479338715e0bf396b1b34802777b8c452e6781  adapter.zip
+          SUMS
+          for archive in display printer adapter; do 7z x -y -odrivers "$archive.zip" >> logs/drivers.log; done
+          rm -r drivers/usbmmidd_v2/Win32
+          rm drivers/usbmmidd_v2/{deviceinstaller64.exe,deviceinstaller.exe,usbmmidd.bat}
+          mkdir "$root/rustdesk/drivers"
+          mv drivers/usbmmidd_v2 "$root/rustdesk/"
+          mv drivers/rustdesk_printer_driver_v4-1.4 "$root/rustdesk/drivers/RustDeskPrinterDriver"
+          mv drivers/printer_driver_adapter.dll "$root/rustdesk/"
+
+      - name: Make the exe package
+        run: |
+          set -euo pipefail
+          cp "$(find flutter/build -name Runner.res | head -n 1)" libs/portable/Runner.res
+          sed -i '/dpiAware/d' res/manifest.xml
+          cd libs/portable
+          pip3 install -r requirements.txt
+          python generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/$CLIENT_NAME.exe" 2>&1 | tee "$RUNNER_TEMP/logs/exe.log"
+          cd ../..
+          mv target/release/rustdesk-portable-packer.exe "$RUNNER_TEMP/packages/$CLIENT_NAME.exe"
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+        with:
+          msbuild-architecture: x86
+
+      - name: Make two msi packages, the second with a higher version
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
+          newer="${version%.*}.$((${version##*.} + 1))"
+          for number in "$version" "$newer"; do
+            # The script changes its folder, so each package gets its own copy.
+            cp -r res/msi "res/msi-$number"
+            pushd "res/msi-$number"
+            python preprocess.py -d ../../rustdesk --app-name "$CLIENT_NAME" -m "$CLIENT_NAME" -v "$number" \
+              --revision-version 0 --conn-type "$CLIENT_CONNECTIONS"
+            nuget restore msi.sln
+            msbuild.exe msi.sln -p:Configuration=Release -p:Platform=x64 -p:TargetVersion=Windows10 \
+              2>&1 | tee "$RUNNER_TEMP/logs/msi-$number.log"
+            mv Package/bin/x64/Release/en-us/Package.msi "$RUNNER_TEMP/packages/$CLIENT_NAME-$number.msi"
+            popd
+          done
+          echo "MSI=$CLIENT_NAME-$version.msi" >> "$GITHUB_ENV"
+          echo "NEWER_MSI=$CLIENT_NAME-$newer.msi" >> "$GITHUB_ENV"
+
+      - name: Report checksums, sources and signature status
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = @(
+            '| Package | SHA-256 | Signature |', '|---|---|---|'
+            Get-ChildItem "$env:RUNNER_TEMP/packages" | ForEach-Object {
+              "| $($_.Name) | $((Get-FileHash $_).Hash.ToLower()) | $((Get-AuthenticodeSignature $_).Status) |"
+            }
+            '', "Source: $(git rev-parse HEAD)", "hbb_common: $(git -C libs/hbb_common rev-parse HEAD)"
+            "Profile: $((Get-FileHash "$env:CLIENT_PROFILE/profile.json").Hash.ToLower())"
+          )
+          $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Test installation, upgrade, rollback and removal
+        shell: pwsh
+        run: |
+          $packages = "$env:RUNNER_TEMP\packages"
+          ./tools/proteodesk/windows-package-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
+            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -Exe "$packages\$env:CLIENT_NAME.exe"
+
+      # An artifact cannot hold files of two drives.
+      - name: Collect the logs of the client
+        if: failure()
+        shell: pwsh
+        run: |
+          $userLogs = "$env:APPDATA\$env:CLIENT_NAME\log"
+          if (Test-Path $userLogs) { Copy-Item $userLogs "$env:RUNNER_TEMP\logs\client" -Recurse }
+
+      - name: Keep the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-package-logs
+          path: ${{ runner.temp }}/logs
+          retention-days: 7
