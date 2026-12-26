@@ -5,7 +5,6 @@ import optparse
 import subprocess
 from hashlib import md5
 import brotli
-import datetime
 
 # 4GB maximum
 length_count = 4
@@ -78,10 +77,16 @@ def write_blob(md5_table: dict, output_path: str, exe: str):
         f.write(exe.encode(encoding='utf-8'))
     print(f"Metadata has been written to {output_path}")
 
-def write_app_metadata(output_folder: str):
+def write_app_metadata(md5_table: dict, output_folder: str):
+    # The packer only compares this number with the one of the last extraction. Taken from the files
+    # and not from the clock, it is the same in each build of the same files.
+    content = md5()
+    for path, (_, md5_code) in md5_table.items():
+        content.update(path.encode(encoding=encoding) + b"\0" + md5_code)
+    number = int.from_bytes(content.digest()[:8], byteorder='big')
     output_path = os.path.join(output_folder, "app_metadata.toml")
     with open(output_path, "w") as f:
-        f.write(f"timestamp = {int(datetime.datetime.now().timestamp() * 1000)}\n")
+        f.write(f"timestamp = {number}\n")
     print(f"App metadata has been written to {output_path}")
 
 def build_portable(output_folder: str, target: str):
@@ -151,5 +156,5 @@ if __name__ == '__main__':
         write_blob(md5_table, os.path.abspath(options.package), exe)
     else:
         write_package_metadata(md5_table, output_folder, exe)
-        write_app_metadata(output_folder)
+        write_app_metadata(md5_table, output_folder)
         build_portable(output_folder, options.target)
