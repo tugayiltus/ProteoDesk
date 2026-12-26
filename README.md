@@ -20,6 +20,8 @@ The Windows build is tested on GitHub Actions: installation, upgrade, going back
 - [User guide](docs/proteodesk/user/README.md): for people who connect to a computer
 - [Windows client with a profile](tools/proteodesk/README.md): for builders
 
+Found a security problem? Report it in private, see [the security policy](docs/SECURITY.md).
+
 ProteoDesk is an independent project and not made or supported by RustDesk. It uses the license of the RustDesk client, see [LICENCE](LICENCE). The text below comes from RustDesk and describes its client.
 
 ---

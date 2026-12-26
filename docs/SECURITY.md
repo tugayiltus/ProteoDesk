@@ -1,9 +1,21 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+## Report a vulnerability
 
-We value security for the project very highly. We encourage all users to report any vulnerabilities they discover to us.
-If you find a security vulnerability in the RustDesk project, please report it responsibly by sending an email to info@rustdesk.com.
+Report it in private on GitHub: [open a private report](https://github.com/tugayiltus/ProteoDesk/security/advisories/new). Do not write about it in a public issue, discussion or pull request.
 
-At this juncture, we don't have a bug bounty program. We are a small team trying to solve a big problem. We urge you to report any vulnerabilities responsibly
-so that we can continue building a secure application for the entire community.
+Please describe:
+
+- the version or commit
+- what an attacker can do, and what they need for it
+- the steps to see the problem, without data of real people
+
+You get the answers in the private report.
+
+## Supported versions
+
+There is no release yet. Fixes go into the branch `proteodesk/develop` only.
+
+## Problems in RustDesk
+
+ProteoDesk is an independent project, based on the RustDesk client. If the problem is also in the original, report it to the RustDesk project as well.
