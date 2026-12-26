@@ -53,3 +53,9 @@ proteodesk --take-over-settings [NAME] [--replace]
 - On Linux and macOS, run it as the account that has the settings, for the service as root (`sudo -H`).
 
 The earlier settings stay as they are. Do not run the earlier program with the same ID after this: remove it or give it a new ID.
+
+## Names of the original product
+
+`check_mentions.py` fails on every mention of RustDesk that `mentions.txt` does not allow. The list gives a reason for each group of places. A rule that matches nothing any more has to go. New code uses the names of ProteoDesk; add a rule only for a name that has to stay, such as a third-party library, a signed file or a text that two clients exchange.
+
+`windows-side-by-side-test.ps1` installs a ProteoDesk without a profile beside the stock RustDesk and shows that removing one leaves the other unchanged.

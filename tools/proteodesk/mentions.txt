@@ -1,0 +1,60 @@
+# Credit, license and change notices of the original project
+Cargo\.toml|libs/base/Cargo\.toml  The RustDesk Authors
+Cargo\.toml|libs/portable/Cargo\.toml|flutter/windows/runner/Runner\.rc|src/ui/index\.tis|flutter/lib/desktop/pages/desktop_setting_page\.dart  Purslane Tech Pte\. Ltd\.
+res/msi/Package/License\.rtf|res/msi/preprocess\.py  .+
+res/msi/Package/Language/WixExt_en-us\.wxl  .+
+# Links to reports and discussions of the original project that explain a piece of code
+.*  https?://github\.com/rustdesk/[\w-]+/(issues|pull|discussions|commit|blob|wiki)/\S+
+.*  (rustdesk/)?rustdesk#\d+
+src/server/clipboard_service\.rs  D:\\Projects\\rust\\rustdesk\\libs
+src/server/input_service\.rs  https://www\.reddit\.com/r/rustdesk/\S+
+# Third-party libraries of the rustdesk-org group, with their names, sources and pins
+.*  rustdesk-org(/rustdesk/blob/|/[\w-]+(\?|", )branch(=| = ")rustdesk[-/][\w.]+)?
+flutter/lib/models/model\.dart  rustdesk/engine
+\.gitmodules  https://github\.com/rustdesk/hbb_common
+flutter/pubspec\.(lock|yaml)  rustdesk_desktop_multi_window
+src/kcp_stream\.rs  `rustdesk-patches` branch
+# Signed drivers and files of others that are used under their fixed names
+src/virtual_display_manager\.rs|src/core_main\.rs|src/server/(connection|display_service)\.rs|src/platform/windows\.rs|src/client/io_loop\.rs|src/privacy_mode/win_virtual_display\.rs  (is_)?rustdesk_(idd|virtual_displays?)\w*|(IDD_IMPL_)?RUSTDESK(_IDD\w*)?|RustDesk ?I[Dd][Dd]\w*|RustDesk (virtual display|IDD)
+libs/virtual_display/dylib/.+  RustDesk ?Idd( ?Driver)?|RustDesk/Projects/\S*|RustDesk is unable to handle device
+flutter/lib/(consts|models/model|models/shortcut_model|common/widgets/toolbar|common/widgets/keyboard_shortcuts/shortcut_constants)\.dart  (is)?RustDesk ?(Idd|IDD|VirtualDisplays)|rustdesk_(idd|virtual_displays)|\(?RustDesk (\+|and) Amyuni
+libs/remote_printer/src/lib\.rs|res/msi/CustomActions/RemotePrinter\.cpp  RustDesk( v4 )?Printer ?Driver|a printer of RustDesk
+\.github/workflows/proteodesk-windows\.yml  github\.com/rustdesk/(engine|hbb_common)/releases/\S+|rustdesk_printer_driver_v4|RustDeskPrinterDriver
+src/privacy_mode/win_topmost_window\.rs|libs/scrap/examples/capture_mag\.rs  RustDeskPrivacyWindow\w*
+# Names and texts that two connected clients exchange, stock clients included
+libs/base/protos/message\.proto  rustdesk://
+libs/base/src/fs/(android|tests/android_tests)\.rs|flutter/lib/(models/file_model|utils/android_documents)\.dart|flutter/test/file_model_test\.dart  /@rustdesk/
+src/clipboard\.rs|src/client\.rs|src/server/clipboard_service\.rs  dyn\.com\.rustdesk\.owner|RUSTDESK_CLIPBOARD_OWNER_FORMAT|\w*_set_by_rustdesk
+src/clipboard\.rs|libs/clipboard/.+  /tmp/\.?rustdesk_|"\.rustdesk_|remote rustdesk client
+src/server/connection\.rs  RustDesk://FsJob//Printer/|old version of RustDesk
+src/server/wayland\.rs|src/lang/\w+\.rs  "RustDesk (cannot reach the desktop session|could not obtain a usable screen|could not load a GStreamer component)[^"]*"
+src/client/io_loop\.rs|flutter/lib/models/(group_model|model)\.dart  upgrade_(rustdesk_server_pro|remote_rustdesk_client)_to_\S*
+# Texts about RustDesk itself: its server product and its older clients
+src/lang/\w+\.rs  \("upgrade_(rustdesk_server_pro|remote_rustdesk_client)_to_\{\}_tip", ".*"\),
+src/lang\.rs  RustDesk itself|"RustDesk"|\(\?:prote\?o\?\|rus\?t\?\)desk
+# The servers of the original vendor, recognized in the settings and never contacted
+src/(client|common)\.rs|tools/proteodesk/windows-update-test\.ps1  (https?://)?([\w-]+[.-])*rustdesk\.com\b|test_is_public_matches_rustdesk_root_domain
+src/ui/index\.tis  url\.indexOf\('rustdesk'\)
+# Separation from an installed RustDesk, and the takeover of its settings on request
+src/identity\.rs  .*
+src/takeover\.rs  .*
+src/platform/macos_names\.rs  "(carriez|rustdesk)"
+src/(platform/windows|virtual_display_manager)\.rs  is_rustdesk_installed|RustDesk is installed|and RustDesk uses
+res/msi/CustomActions/CustomActions\.cpp  L"\.rustdesk"|and RustDesk uses|package of RustDesk|RustDesk is installed
+src/common\.rs  signed text of RustDesk|begin with that of RustDesk|updater of RustDesk
+tools/proteodesk/(client_profile|test_client_profile)\.py|tools/proteodesk/README\.md  .+
+# The stock client in the test of the Windows packages
+\.github/workflows/proteodesk-windows\.yml  stock RustDesk|github\.com/rustdesk/rustdesk/releases/download/[\d.]+/rustdesk-[\d.]+-x86_64\.msi
+tools/proteodesk/windows-side-by-side-test\.ps1  .+
+# This check
+tools/proteodesk/(mentions\.txt|(test_)?check_mentions\.py)  .+
+# Release format and server names of the original updater, which is switched off
+src/manual_update\.rs  rustdesk-update\.json|"rustdesk"
+src/(update_hash|update_metadata|update_metadata_tests)\.rs|src/(update_metadata|updater)/.+|res/update/.+  .+
+src/common\.rs  "rustdesk", "rustdesk", "releases"|(rustdesk/)?(rustdesk|other)/(rustdesk|other)/releases/|"[^"]*/rustdesk\.exe"|parses_stable_rustdesk_release_url|RustDesk release tag
+# Workflows of the original project, which are switched off and not edited
+\.github/workflows/(?!proteodesk-).+|\.github/patches/.+  .+
+# Files of the other platforms, the packages and the documents, not converted yet (open)
+flutter/(macos|linux|android|ios)/.+|flutter/\w+\.sh|flutter/README\.md  .+
+(res/(?!msi/|update/)|flatpak/|appimage/|fastlane/|docs/|Dockerfile|entrypoint).*  .+
+README\.md|AGENTS\.md|\.github/(FUNDING|ISSUE_TEMPLATE|pull_request_template).*|(flutter/)?\.gitignore  .+

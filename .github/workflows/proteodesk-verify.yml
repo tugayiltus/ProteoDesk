@@ -1,7 +1,5 @@
 name: ProteoDesk verify
 
-# System packages, the vcpkg commit and the runner follow the upstream ci.yml.
-# Keep them in step when upstream changes them.
 on:
   pull_request:
     branches:
@@ -15,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The toolchain that upstream uses for its releases.
+  # The toolchain of the client.
   RUST_VERSION: "1.75"
   # The check of updates needs a newer one (ADR-0025).
   UPDATE_RUST_VERSION: "1.100.0"
@@ -23,7 +21,7 @@ env:
 
 jobs:
   profile:
-    name: Tests of the client profile
+    name: Tests of the client profile and the names
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -34,6 +32,12 @@ jobs:
 
       - name: Test the check of profiles
         run: python3 tools/proteodesk/test_client_profile.py -v
+
+      - name: Test the check of names
+        run: python3 tools/proteodesk/test_check_mentions.py -v
+
+      - name: Look for names of the original product
+        run: python3 tools/proteodesk/check_mentions.py
 
   update:
     name: Check of updates
