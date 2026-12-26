@@ -1,4 +1,4 @@
-package com.carriez.flutter_hbb
+package io.github.tugayiltus.proteodesk
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -302,8 +302,8 @@ class FloatingWindowService : Service(), View.OnTouchListener {
 
      private fun showPopupMenu() {
          val popupMenu = PopupMenu(this, floatingView)
-         val idShowRustDesk = 0
-         popupMenu.menu.add(0, idShowRustDesk, 0, translate("Show RustDesk"))
+         val idShowProteoDesk = 0
+         popupMenu.menu.add(0, idShowProteoDesk, 0, translate("Show ProteoDesk"))
          // For host side, clipboard sync
          val idSyncClipboard = 1
          val isServiceSyncEnabled = (MainActivity.rdClipboardManager?.isCaptureStarted ?: false) && FFI.isServiceClipboardEnabled()
@@ -317,7 +317,7 @@ class FloatingWindowService : Service(), View.OnTouchListener {
          }
          popupMenu.setOnMenuItemClickListener { menuItem ->
              when (menuItem.itemId) {
-                 idShowRustDesk -> {
+                 idShowProteoDesk -> {
                      openMainActivity()
                      true
                  }

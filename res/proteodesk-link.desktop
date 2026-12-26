@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=ProteoDesk
+NoDisplay=true
+MimeType=x-scheme-handler/proteodesk;
+TryExec=proteodesk
+Exec=proteodesk %u
+Icon=proteodesk
+Terminal=false
+Type=Application
+StartupNotify=false
+StartupWMClass=proteodesk

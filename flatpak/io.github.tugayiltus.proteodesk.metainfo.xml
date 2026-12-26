@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.tugayiltus.proteodesk</id>
+  <developer id="io.github.tugayiltus">
+    <name>ProteoDesk</name>
+  </developer>
+  <launchable type="desktop-id">io.github.tugayiltus.proteodesk.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>ProteoDesk</name>
+  <summary>Remote desktop client for your own server</summary>
+  <description>
+    <p>
+        ProteoDesk is an open source remote desktop client for your own server. It shows and controls the screen of another computer and transfers files, directly or through your own relay.
+    </p>
+    <p>
+        ProteoDesk is an independent project, based on the RustDesk client. It is not made or supported by RustDesk.
+    </p>
+  </description>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#d9eaf8</color>
+    <color type="primary" scheme_preference="dark">#0160ee</color>
+  </branding>
+  <url type="homepage">https://github.com/tugayiltus/ProteoDesk</url>
+  <url type="bugtracker">https://github.com/tugayiltus/ProteoDesk/issues</url>
+  <url type="help">https://github.com/tugayiltus/ProteoDesk/blob/proteodesk/develop/docs/proteodesk/user/README.md</url>
+  <url type="vcs-browser">https://github.com/tugayiltus/ProteoDesk</url>
+  <url type="contribute">https://github.com/tugayiltus/ProteoDesk/blob/proteodesk/develop/docs/CONTRIBUTING.md</url>
+  <requires>
+    <display_length compare="ge">600</display_length>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+</component>
