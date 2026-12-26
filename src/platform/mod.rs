@@ -14,6 +14,9 @@ pub mod win_device;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+pub(crate) mod macos_names;
+
 #[cfg(target_os = "macos")]
 pub mod delegate;
 
