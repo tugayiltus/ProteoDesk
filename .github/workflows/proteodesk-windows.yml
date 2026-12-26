@@ -12,6 +12,7 @@ on:
       - .github/workflows/proteodesk-bridge.yml
       - tools/proteodesk/client_profile.py
       - tools/proteodesk/windows-package-test.ps1
+      - tools/proteodesk/windows-update-test.ps1
       - tools/proteodesk/profiles/**
       - proteodesk/update/**
       - src/updater.rs
@@ -233,6 +234,13 @@ jobs:
             "Profile: $((Get-FileHash "$env:CLIENT_PROFILE/profile.json").Hash.ToLower())"
           )
           $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Test the check of updates with a signed package
+        shell: pwsh
+        run: |
+          $packages = "$env:RUNNER_TEMP\packages"
+          ./tools/proteodesk/windows-update-test.ps1 -RustVersion $env:UPDATE_RUST_VERSION `
+            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI"
 
       - name: Test installation, upgrade, rollback and removal
         shell: pwsh

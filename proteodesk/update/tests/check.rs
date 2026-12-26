@@ -1,26 +1,19 @@
 //! Which updates the client takes. Every key is made during the test.
 
-use std::collections::HashMap;
-use std::num::NonZeroU64;
+mod publisher;
+
 use std::path::{Path, PathBuf};
 
-use aws_lc_rs::rand::SystemRandom;
-use aws_lc_rs::signature::Ed25519KeyPair;
-use jiff::{SignedDuration, Timestamp};
 use proteodesk_update::{Checked, Problem, Request, check};
+use publisher::{DAY, Publisher, Signing};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
-use tough::editor::RepositoryEditor;
-use tough::editor::signed::{PathExists, SignedRole};
-use tough::key_source::{KeySource, LocalKeySource};
-use tough::schema::{KeyHolder, RoleKeys, RoleType, Root};
 
 const VERSION: &str = "1.5.6";
 const INSTALLED: &str = "1.5.5";
 const PACKAGE: &str = "ProteoDesk-1.5.6.msi";
 const CONTENT: &[u8] = b"synthetic package";
-const DAY: SignedDuration = SignedDuration::from_hours(24);
 const NOT_TRUSTED: &str = "The update is not complete, was changed or is not signed with a trusted key";
 const WRONG_MANIFEST: &str = "The release manifest is not valid";
 
@@ -41,97 +34,38 @@ fn manifest() -> Value {
     })
 }
 
-fn number(number: u64) -> NonZeroU64 {
-    NonZeroU64::new(number).unwrap()
-}
-
 /// The publisher with its keys, and a device that downloads from it.
 struct Lab {
     folder: TempDir,
+    publisher: Publisher,
 }
 
 /// What happens to one downloaded file after it was signed.
 type Change = fn(&Path);
 
-/// The metadata has the same version in every role.
 struct Update<'a> {
-    key: &'a str,
-    root: u64,
-    version: u64,
-    lasts: SignedDuration,
+    signing: Signing<'a>,
     manifest: Value,
 }
 
 impl Update<'_> {
     fn new(version: u64) -> Self {
         Self {
-            key: "daily",
-            root: 1,
-            version,
-            lasts: DAY,
+            signing: Signing::new(version),
             manifest: manifest(),
         }
     }
 }
 
 impl Lab {
-    /// Knows the keys `root`, `daily` and `next`. The second root of trust takes `daily` away.
     async fn new() -> Self {
-        let lab = Self {
-            folder: TempDir::new().unwrap(),
-        };
-        for name in ["root", "daily", "next"] {
-            let key = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
-            std::fs::write(lab.path(name), key.as_ref()).unwrap();
-        }
-        lab.write_root(1, "daily").await;
-        lab.write_root(2, "next").await;
-        lab
+        let folder = TempDir::new().unwrap();
+        let publisher = Publisher::new(folder.path()).await;
+        Self { folder, publisher }
     }
 
     fn path(&self, name: &str) -> PathBuf {
         self.folder.path().join(name)
-    }
-
-    fn key(&self, name: &str) -> Box<dyn KeySource> {
-        Box::new(LocalKeySource { path: self.path(name) })
-    }
-
-    fn root(&self, version: u64) -> PathBuf {
-        self.path(&format!("{version}.root.json"))
-    }
-
-    async fn write_root(&self, version: u64, daily: &str) {
-        let (mut keys, mut roles) = (HashMap::new(), HashMap::new());
-        for (name, uses) in [
-            ("root", &[RoleType::Root][..]),
-            (daily, &[RoleType::Targets, RoleType::Snapshot, RoleType::Timestamp]),
-        ] {
-            let key = self.key(name).as_sign().await.unwrap().tuf_key();
-            let id = key.key_id().unwrap();
-            for role in uses {
-                let role_keys = RoleKeys {
-                    keyids: vec![id.clone()],
-                    threshold: number(1),
-                    _extra: HashMap::new(),
-                };
-                roles.insert(*role, role_keys);
-            }
-            keys.insert(id, key);
-        }
-        let root = Root {
-            spec_version: "1.0.0".to_owned(),
-            consistent_snapshot: true,
-            version: number(version),
-            expires: Timestamp::now() + DAY,
-            keys,
-            roles,
-            _extra: HashMap::new(),
-        };
-        let signed = SignedRole::new(root.clone(), &KeyHolder::Root(root), &[self.key("root")], &SystemRandom::new())
-            .await
-            .unwrap();
-        std::fs::write(self.root(version), signed.buffer()).unwrap();
     }
 
     /// Puts a signed update where the client downloads to, in place of the last one.
@@ -145,22 +79,7 @@ impl Lab {
         std::fs::create_dir_all(&files).unwrap();
         std::fs::write(files.join(PACKAGE), CONTENT).unwrap();
         std::fs::write(files.join(format!("release-{VERSION}.json")), update.manifest.to_string()).unwrap();
-        let (version, expires) = (number(update.version), Timestamp::now() + update.lasts);
-        let mut editor = RepositoryEditor::new(self.root(update.root)).await.unwrap();
-        editor.targets_version(version).unwrap().targets_expires(expires).unwrap();
-        editor.snapshot_version(version).snapshot_expires(expires);
-        editor.timestamp_version(version).timestamp_expires(expires);
-        for file in std::fs::read_dir(&files).unwrap() {
-            editor.add_target_path(file.unwrap().path()).await.unwrap();
-        }
-        let signed = editor.sign(&[self.key(update.key)]).await.unwrap();
-        let (metadata, targets) = (incoming.join("metadata"), incoming.join("targets"));
-        signed.write(&metadata).await.unwrap();
-        for version in 1..update.root {
-            std::fs::copy(self.root(version), metadata.join(format!("{version}.root.json"))).unwrap();
-        }
-        std::fs::create_dir_all(&targets).unwrap();
-        signed.copy_targets(&files, &targets, PathExists::Fail).await.unwrap();
+        self.publisher.sign(&update.signing, &files, &incoming).await;
     }
 
     fn request(&self) -> Request {
@@ -176,7 +95,7 @@ impl Lab {
     }
 
     async fn check(&self, request: &Request) -> Result<Checked, Problem> {
-        check(&std::fs::read(self.root(1)).unwrap(), request).await
+        check(&std::fs::read(self.publisher.root(1)).unwrap(), request).await
     }
 
     async fn is_refused(&self, request: &Request, reason: &str, case: &str) {
@@ -257,7 +176,10 @@ async fn a_changed_download_is_refused() {
 async fn expired_and_older_metadata_is_refused() {
     let lab = Lab::new().await;
     lab.publish(Update {
-        lasts: -DAY,
+        signing: Signing {
+            lasts: -DAY,
+            ..Signing::new(1)
+        },
         ..Update::new(1)
     })
     .await;
@@ -278,8 +200,11 @@ async fn expired_and_older_metadata_is_refused() {
 async fn a_key_that_was_taken_away_stays_refused() {
     let lab = Lab::new().await;
     lab.publish(Update {
-        key: "next",
-        root: 2,
+        signing: Signing {
+            key: "next",
+            root: 2,
+            ..Signing::new(1)
+        },
         ..Update::new(1)
     })
     .await;
