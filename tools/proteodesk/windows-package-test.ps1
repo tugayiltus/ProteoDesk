@@ -35,7 +35,7 @@ function Get-Version {
 }
 
 function Test-Installed([string] $when) {
-    Check "${when}: the service runs" { (Get-Service $Name -ErrorAction SilentlyContinue).Status -eq 'Running' } 90
+    Check "${when}: the service runs" { Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' } 90
     Check "${when}: the program is there" { Test-Path $program }
     Check "${when}: ID server of the profile" { (Get-Setting 'custom-rendezvous-server') -eq 'id.example.com' } 30
     Check "${when}: relay of the profile" { (Get-Setting 'relay-server') -eq 'relay.example.com:21117' }
