@@ -11,8 +11,8 @@ on:
       - .github/workflows/proteodesk-windows.yml
       - .github/workflows/proteodesk-bridge.yml
       - tools/proteodesk/client_profile.py
-      - tools/proteodesk/windows-package-test.ps1
-      - tools/proteodesk/windows-update-test.ps1
+      - tools/proteodesk/windows-*.ps1
+      - tools/proteodesk/update_service.py
       - tools/proteodesk/profiles/**
       - proteodesk/update/**
       - src/updater.rs
@@ -235,19 +235,19 @@ jobs:
           )
           $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
-      - name: Test the check of updates with a signed package
-        shell: pwsh
-        run: |
-          $packages = "$env:RUNNER_TEMP\packages"
-          ./tools/proteodesk/windows-update-test.ps1 -RustVersion $env:UPDATE_RUST_VERSION `
-            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI"
-
       - name: Test installation, upgrade, rollback and removal
         shell: pwsh
         run: |
           $packages = "$env:RUNNER_TEMP\packages"
           ./tools/proteodesk/windows-package-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -Exe "$packages\$env:CLIENT_NAME.exe"
+
+      - name: Test a signed update with an installed client
+        shell: pwsh
+        run: |
+          $packages = "$env:RUNNER_TEMP\packages"
+          ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
+            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -RustVersion $env:UPDATE_RUST_VERSION
 
       # An artifact cannot hold files of two drives.
       - name: Collect the logs of the client

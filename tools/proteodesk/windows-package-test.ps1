@@ -9,30 +9,12 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\windows-test.ps1"
 $program = "$env:ProgramFiles\$Name\$Name.exe"
-$productKeys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
 $downgradeRefused = 1603
-
-function Check([string] $what, [scriptblock] $test, [int] $seconds = 0) {
-    $end = (Get-Date).AddSeconds($seconds)
-    while (-not (& $test)) {
-        if ((Get-Date) -ge $end) { throw "FAIL $what" }
-        Start-Sleep -Seconds 2
-    }
-    Write-Host "PASS $what"
-}
-
-function Invoke-Msi([string] $action, [string] $package, [string] $log) {
-    $arguments = "$action `"$package`" /qn /norestart /l*v `"$Logs\$log.log`" LAUNCH_TRAY_APP=N"
-    (Start-Process msiexec -ArgumentList $arguments -Wait -PassThru).ExitCode
-}
 
 function Get-Setting([string] $setting) { (& $program --option $setting | Out-String).Trim() }
 function Get-DeviceId { (& $program --get-id | Out-String).Trim() }
-function Get-Version {
-    Get-ItemProperty $productKeys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $Name } |
-        ForEach-Object { $_.DisplayVersion }
-}
 
 function Test-Installed([string] $when) {
     Check "${when}: the service runs" { Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' } 90
