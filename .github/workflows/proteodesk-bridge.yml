@@ -1,6 +1,6 @@
 name: ProteoDesk Flutter bridge
 
-# Called by the Flutter tests and by the Windows build.
+# Called by the Flutter tests and by the builds of the packages.
 on:
   workflow_call:
 
@@ -105,6 +105,7 @@ jobs:
             src/bridge_generated.io.rs
             flutter/lib/generated_bridge.dart
             flutter/lib/generated_bridge.freezed.dart
+            flutter/macos/Runner/bridge_generated.h
           if-no-files-found: error
           retention-days: 1
 
