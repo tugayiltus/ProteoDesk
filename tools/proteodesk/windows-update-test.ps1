@@ -41,7 +41,10 @@ function Invoke-Check([string] $device) {
         installed = (Get-VersionOf $Msi); platform = 'windows'; architecture = 'x86_64'; kind = 'msi'
     }
     $answer = $request | ConvertTo-Json | & "$folder\target\release\proteodesk-update.exe"
-    @{ Code = $LASTEXITCODE; Answer = "$answer" }
+    $code = $LASTEXITCODE
+    # A refusal is an expected end. The runner takes the last code for the end of the whole script.
+    $global:LASTEXITCODE = 0
+    @{ Code = $code; Answer = "$answer" }
 }
 
 # Makes an authority that this computer trusts, and a certificate for the name of the management service.
