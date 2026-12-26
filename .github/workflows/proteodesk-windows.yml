@@ -1,8 +1,7 @@
 name: ProteoDesk Windows package
 
-# Builds the Windows client with the profile of the tests, makes the packages and installs them on the runner.
-# Versions, patches and downloads follow the job build-for-windows-flutter of the upstream flutter-build.yml.
-# Keep them in step when upstream changes them. The packages are not published and have no signature.
+# Builds the Windows client with the profile of the tests and without a profile, makes the packages and installs them on
+# the runner, the one without a profile beside the stock RustDesk. The packages are not published and have no signature.
 on:
   pull_request:
     branches:
@@ -15,6 +14,8 @@ on:
       - tools/proteodesk/update_service.py
       - tools/proteodesk/profiles/**
       - proteodesk/update/**
+      - src/identity.rs
+      - src/platform/windows.rs
       - src/updater.rs
       - src/hbbs_http/managed_update.rs
       - libs/portable/**
@@ -40,6 +41,9 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   TRIPLET: x64-windows-static
   CLIENT_PROFILE: tools/proteodesk/profiles/test
+  # Installed beside ProteoDesk in a test, and used for nothing else.
+  ORIGINAL_MSI_URL: https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.msi
+  ORIGINAL_MSI_SHA256: ce62a2b8a9071c295eb7a8661854005caeca502a27d99fee377ebc5e775efa8b
 
 jobs:
   bridge:
@@ -96,7 +100,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
-      - name: Patch Flutter and take the engine of upstream
+      - name: Patch Flutter and take the engine with the custom changes
         run: |
           set -euo pipefail
           flutter precache --windows
@@ -158,8 +162,8 @@ jobs:
         run: |
           set -euo pipefail
           python build.py --portable --flutter --skip-portable-pack --hwcodec --vram 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
-          mv flutter/build/windows/x64/runner/Release rustdesk
-          mv rustdesk/rustdesk.exe "rustdesk/$CLIENT_NAME.exe"
+          mv flutter/build/windows/x64/runner/Release client
+          mv client/proteodesk.exe "client/$CLIENT_NAME.exe"
 
       # Without a root of trust, so that a package of this workflow refuses every update.
       - name: Build the check of updates
@@ -168,9 +172,9 @@ jobs:
           set -euo pipefail
           rustup toolchain install "$UPDATE_RUST_VERSION" --profile minimal
           cargo "+$UPDATE_RUST_VERSION" build --release --locked 2>&1 | tee "$RUNNER_TEMP/logs/update.log"
-          cp target/release/proteodesk-update.exe ../../rustdesk/
+          cp target/release/proteodesk-update.exe ../../client/
 
-      - name: Add the drivers of upstream
+      - name: Add the signed drivers
         run: |
           set -euo pipefail
           root="$PWD"
@@ -186,10 +190,10 @@ jobs:
           for archive in display printer adapter; do 7z x -y -odrivers "$archive.zip" >> logs/drivers.log; done
           rm -r drivers/usbmmidd_v2/Win32
           rm drivers/usbmmidd_v2/{deviceinstaller64.exe,deviceinstaller.exe,usbmmidd.bat}
-          mkdir "$root/rustdesk/drivers"
-          mv drivers/usbmmidd_v2 "$root/rustdesk/"
-          mv drivers/rustdesk_printer_driver_v4-1.4 "$root/rustdesk/drivers/RustDeskPrinterDriver"
-          mv drivers/printer_driver_adapter.dll "$root/rustdesk/"
+          mkdir "$root/client/drivers"
+          mv drivers/usbmmidd_v2 "$root/client/"
+          mv drivers/rustdesk_printer_driver_v4-1.4 "$root/client/drivers/RustDeskPrinterDriver"
+          mv drivers/printer_driver_adapter.dll "$root/client/"
 
       - name: Make the exe package
         run: |
@@ -198,9 +202,9 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           cd libs/portable
           pip3 install -r requirements.txt
-          python generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/$CLIENT_NAME.exe" 2>&1 | tee "$RUNNER_TEMP/logs/exe.log"
+          python generate.py -f ../../client/ -o . -e "../../client/$CLIENT_NAME.exe" 2>&1 | tee "$RUNNER_TEMP/logs/exe.log"
           cd ../..
-          mv target/release/rustdesk-portable-packer.exe "$RUNNER_TEMP/packages/$CLIENT_NAME.exe"
+          mv target/release/proteodesk-portable-packer.exe "$RUNNER_TEMP/packages/$CLIENT_NAME.exe"
 
       # A package with a higher number and the same program does not show that the new program starts after an update.
       # Cargo builds only the client itself again. The changed files are put back and never committed.
@@ -218,37 +222,52 @@ jobs:
           test "$(grep -c $'^1\t1\t' "$RUNNER_TEMP/logs/next-version.log")" = "${#files[@]}"
           python build.py --portable --flutter --skip-portable-pack --hwcodec --vram 2>&1 | tee "$RUNNER_TEMP/logs/build-next.log"
           git checkout -- "${files[@]}"
-          mv flutter/build/windows/x64/runner/Release rustdesk-next
-          mv rustdesk-next/rustdesk.exe "rustdesk-next/$CLIENT_NAME.exe"
-          cp -r rustdesk/{proteodesk-update.exe,printer_driver_adapter.dll,usbmmidd_v2,drivers} rustdesk-next/
+          mv flutter/build/windows/x64/runner/Release client-next
+          mv client-next/proteodesk.exe "client-next/$CLIENT_NAME.exe"
+          cp -r client/{proteodesk-update.exe,printer_driver_adapter.dll,usbmmidd_v2,drivers} client-next/
           echo "NEXT_VERSION=$next" >> "$GITHUB_ENV"
+
+      # The profile of the tests has no pictures, so its name in the file properties is the only change of the sources.
+      - name: Build the client without a profile
+        run: |
+          set -euo pipefail
+          git checkout -- flutter/windows/runner/Runner.rc
+          env -u PROTEODESK_PROFILE python build.py --portable --flutter --skip-portable-pack --hwcodec --vram 2>&1 \
+            | tee "$RUNNER_TEMP/logs/build-default.log"
+          mv flutter/build/windows/x64/runner/Release client-default
+          mv client-default/proteodesk.exe client-default/ProteoDesk.exe
+          cp -r client/{proteodesk-update.exe,printer_driver_adapter.dll,usbmmidd_v2,drivers} client-default/
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
         with:
           msbuild-architecture: x86
 
-      # The second one has a higher version but the program of the first, the third has the program of its version.
-      - name: Make three msi packages, each with a higher version
+      # The second one has a higher version but the program of the first, the third has the program of its version. The
+      # last one has no profile.
+      - name: Make the msi packages
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
           newer="${version%.*}.$((${version##*.} + 1))"
-          for package in "$version rustdesk" "$newer rustdesk" "$NEXT_VERSION rustdesk-next"; do
+          for package in "$version client" "$newer client" "$NEXT_VERSION client-next" "$version client-default"; do
             read -r number program <<< "$package"
+            name="$CLIENT_NAME" connections="$CLIENT_CONNECTIONS"
+            if [ "$program" = client-default ]; then name=ProteoDesk connections=; fi
             # The script changes its folder, so each package gets its own copy.
-            cp -r res/msi "res/msi-$number"
-            pushd "res/msi-$number"
-            python preprocess.py -d "../../$program" --app-name "$CLIENT_NAME" -m "$CLIENT_NAME" -v "$number" \
-              --revision-version 0 --conn-type "$CLIENT_CONNECTIONS"
+            cp -r res/msi "res/msi-$name-$number"
+            pushd "res/msi-$name-$number"
+            python preprocess.py -d "../../$program" --app-name "$name" -m "$name" -v "$number" \
+              --revision-version 0 --conn-type "$connections"
             nuget restore msi.sln
             msbuild.exe msi.sln -p:Configuration=Release -p:Platform=x64 -p:TargetVersion=Windows10 \
-              2>&1 | tee "$RUNNER_TEMP/logs/msi-$number.log"
-            mv Package/bin/x64/Release/en-us/Package.msi "$RUNNER_TEMP/packages/$CLIENT_NAME-$number.msi"
+              2>&1 | tee "$RUNNER_TEMP/logs/msi-$name-$number.log"
+            mv Package/bin/x64/Release/en-us/Package.msi "$RUNNER_TEMP/packages/$name-$number.msi"
             popd
           done
           {
             echo "MSI=$CLIENT_NAME-$version.msi"
+            echo "DEFAULT_MSI=ProteoDesk-$version.msi"
             echo "NEWER_MSI=$CLIENT_NAME-$newer.msi"
             echo "NEXT_MSI=$CLIENT_NAME-$NEXT_VERSION.msi"
           } >> "$GITHUB_ENV"
@@ -271,7 +290,7 @@ jobs:
       - name: List the checksums of all files
         run: |
           set -euo pipefail
-          { find rustdesk rustdesk-next -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
+          { find client client-next client-default -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
             while read -r file; do echo "$(sha256sum < "$file" | cut -d ' ' -f 1)  ${file#"$(cygpath "$RUNNER_TEMP")/"}"; done > "$RUNNER_TEMP/checksums.txt"
           test -s "$RUNNER_TEMP/checksums.txt"
 
@@ -300,6 +319,16 @@ jobs:
           ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -NextMsi "$packages\$env:NEXT_MSI" `
             -RustVersion $env:UPDATE_RUST_VERSION
+
+      - name: Test ProteoDesk beside the stock RustDesk
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stock = "$env:RUNNER_TEMP\stock.msi"
+          Invoke-WebRequest $env:ORIGINAL_MSI_URL -OutFile $stock -MaximumRetryCount 3 -RetryIntervalSec 5
+          if ((Get-FileHash $stock).Hash -ne $env:ORIGINAL_MSI_SHA256) { throw 'The stock package has another checksum' }
+          ./tools/proteodesk/windows-side-by-side-test.ps1 -Msi "$env:RUNNER_TEMP\packages\$env:DEFAULT_MSI" `
+            -OriginalMsi $stock -Program "$PWD\client-default" -Logs "$env:RUNNER_TEMP\logs"
 
       # An artifact cannot hold files of two drives.
       - name: Collect the logs of the client
