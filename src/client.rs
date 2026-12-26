@@ -5394,6 +5394,10 @@ pub mod peer_online {
     }
 
     fn online_address(rendezvous_server: &str) -> ResultType<String> {
+        // The list of peers asks by itself, so without an own server nothing is asked.
+        if crate::is_public(rendezvous_server) {
+            bail!("No own server is set");
+        }
         let tmp: Vec<&str> = rendezvous_server.split(":").collect();
         if tmp.len() != 2 {
             bail!("Invalid server address: {}", rendezvous_server);
