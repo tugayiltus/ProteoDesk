@@ -249,12 +249,18 @@ jobs:
           ./tools/proteodesk/windows-package-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -Exe "$packages\$env:CLIENT_NAME.exe"
 
+      # An artifact cannot hold files of two drives.
+      - name: Collect the logs of the client
+        if: failure()
+        shell: pwsh
+        run: |
+          $userLogs = "$env:APPDATA\$env:CLIENT_NAME\log"
+          if (Test-Path $userLogs) { Copy-Item $userLogs "$env:RUNNER_TEMP\logs\client" -Recurse }
+
       - name: Keep the logs of a failed run
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows-package-logs
-          path: |
-            ${{ runner.temp }}/logs
-            ~/AppData/Roaming/${{ env.CLIENT_NAME }}/log
+          path: ${{ runner.temp }}/logs
           retention-days: 7

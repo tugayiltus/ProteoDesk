@@ -35,7 +35,7 @@ function Get-Version {
 }
 
 function Test-Installed([string] $when) {
-    Check "${when}: the service runs" { (Get-Service $Name -ErrorAction SilentlyContinue).Status -eq 'Running' } 90
+    Check "${when}: the service runs" { Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running' } 90
     Check "${when}: the program is there" { Test-Path $program }
     Check "${when}: the check of updates refuses without a root of trust" {
         '' | & "$env:ProgramFiles\$Name\proteodesk-update.exe" 2>$null
