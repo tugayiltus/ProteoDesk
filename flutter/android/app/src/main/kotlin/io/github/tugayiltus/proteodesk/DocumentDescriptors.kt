@@ -1,4 +1,4 @@
-package com.carriez.flutter_hbb
+package io.github.tugayiltus.proteodesk
 
 import android.os.ParcelFileDescriptor
 import org.json.JSONObject
