@@ -1244,7 +1244,8 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    // Never the server of somebody else: it would get tokens, passwords and device IDs.
+    String::new()
 }
 
 #[inline]
@@ -3112,6 +3113,11 @@ mod tests {
             .iter()
             .all(|host| is_public(host)));
         assert!(!has_own_server());
+    }
+
+    #[test]
+    fn without_a_server_there_is_no_api_address() {
+        assert_eq!(get_api_server(String::new(), String::new()), "");
     }
 
     #[test]
