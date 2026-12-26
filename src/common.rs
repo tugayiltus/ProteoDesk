@@ -719,6 +719,10 @@ pub fn test_nat_type() {
             return;
         }
 
+        while !has_own_server() {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+
         let mut i = 0;
         loop {
             match test_nat_type_() {
@@ -1258,6 +1262,11 @@ pub fn is_public(url: &str) -> bool {
     };
     let host = host.strip_suffix('.').unwrap_or(host);
     host == "rustdesk.com" || host.ends_with(".rustdesk.com")
+}
+
+/// Without a server of its own the configuration names the public server of upstream. It is not contacted.
+pub fn has_own_server() -> bool {
+    !is_public(&Config::get_rendezvous_server())
 }
 
 pub fn get_tcp_punch_enabled() -> bool {
@@ -2717,39 +2726,10 @@ pub fn get_kcp_cc_enabled() -> bool {
     config::option2bool(k, &Config::get_option(k))
 }
 
-// this crate https://github.com/yoshd/stun-client supports nat type
-async fn stun_ipv6_test(stun_server: String) -> ResultType<(SocketAddr, String)> {
-    use stunclient::StunClient;
-    let local_addr = SocketAddr::from(([0u16; 8], 0)); // [::]:0
-    let socket = UdpSocket::bind(&local_addr).await?;
-    // Resolve via tokio so DNS never blocks the async runtime worker.
-    let Some(stun_addr) = tokio::net::lookup_host(&stun_server)
-        .await?
-        .find(|x| x.is_ipv6())
-    else {
-        bail!(
-            "Failed to resolve STUN ipv6 server address: {}",
-            stun_server
-        );
-    };
-    let client = StunClient::new(stun_addr);
-    let addr = client.query_external_address_async(&socket).await?;
-    Ok(if addr.ip().is_ipv6() {
-        (addr, stun_server)
-    } else {
-        bail!("STUN server returned non-IPv6 address: {}", addr)
-    })
-}
-
 /// A global address to ask the kernel for a route to; libwebrtc's QueryDefaultLocalAddress asks
 /// for the same one. Nothing is ever sent to it.
 const IPV6_ROUTE_PROBE: std::net::Ipv6Addr =
     std::net::Ipv6Addr::new(0x2001, 0x4860, 0x4860, 0, 0, 0, 0, 0x8888);
-/// The public IPv6 address the STUN servers report is looked for in the background, and for no
-/// longer than this: a probe that outlived the minute could write an earlier network's address
-/// over a later probe's.
-const STUN_IPV6_TIMEOUT_MS: u64 = 5_000;
-
 async fn test_bind_ipv6() -> ResultType<SocketAddr> {
     let local_addr = SocketAddr::from(([0u16; 8], 0)); // [::]:0
     let socket = UdpSocket::bind(local_addr).await?;
@@ -2763,7 +2743,8 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
     Ok(socket.local_addr()?)
 }
 
-pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
+/// Looks at the own network only. Upstream also asks public STUN servers, on every start.
+pub async fn test_ipv6() {
     {
         // One look and one claim of the minute, under one lock: two connections arriving
         // together would otherwise both find it over and both probe.
@@ -2773,7 +2754,7 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
             .map(|x| x.elapsed().as_secs() < 60)
             .unwrap_or(false)
         {
-            return None;
+            return;
         }
         cached.1 = Some(Instant::now());
     }
@@ -2825,33 +2806,6 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
         }
     });
     */
-
-    Some(tokio::spawn(async {
-        use hbb_common::futures::future::{select_ok, FutureExt};
-        let tests = hbb_common::webrtc::WebRTCStream::default_stun_servers()
-            .into_iter()
-            .map(|stun| stun_ipv6_test(stun).boxed())
-            .collect::<Vec<_>>();
-
-        match hbb_common::timeout(STUN_IPV6_TIMEOUT_MS, select_ok(tests)).await {
-            Ok(Ok(res)) => {
-                let mut addr = res.0 .0;
-                addr.set_port(0); // Set port to 0 to avoid conflicts
-                PUBLIC_IPV6_ADDR.lock().unwrap().0 = Some(addr);
-                log::debug!(
-                    "Found public IPv6 address via STUN server {}: {}",
-                    res.0 .1,
-                    addr
-                );
-            }
-            Ok(Err(e)) => {
-                log::error!("Failed to get public IPv6 address: {}", e);
-            }
-            Err(_) => {
-                log::warn!("No STUN server answered for IPv6 within {STUN_IPV6_TIMEOUT_MS}ms");
-            }
-        };
-    }))
 }
 
 // A punch packet carries a magic and a transaction id so a reply can be *proven* to answer this
@@ -2974,9 +2928,7 @@ pub async fn punch_udp(
 fn test_ipv6_sync() {
     #[tokio::main(flavor = "current_thread")]
     async fn func() {
-        if let Some(job) = test_ipv6().await {
-            job.await.ok();
-        }
+        test_ipv6().await;
     }
     std::thread::spawn(func);
 }
@@ -3147,6 +3099,16 @@ mod tests {
         for release_id in ["v1.4.6-rc1", "nightly", "v9223372036854775807.1.1"] {
             assert!(display_version_from_release_id(release_id).is_err());
         }
+    }
+
+    #[test]
+    fn the_public_server_is_not_an_own_server() {
+        // The unit tests never set a server, so this is the state of a client without settings.
+        assert!(!Config::get_rendezvous_servers().is_empty());
+        assert!(Config::get_rendezvous_servers()
+            .iter()
+            .all(|host| is_public(host)));
+        assert!(!has_own_server());
     }
 
     #[test]
