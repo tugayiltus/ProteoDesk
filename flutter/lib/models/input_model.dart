@@ -2097,10 +2097,15 @@ class InputModel {
     return _androidScrollFactor;
   }
 
-  void refreshMousePos() => handleMouse({
-        'buttons': 0,
-        'type': _kMouseEventMove,
-      }, lastMousePos, edgeScroll: useEdgeScroll);
+  void refreshMousePos() {
+    // This is not a move of the user. [lastMousePos] can still be the start value.
+    final moved = _pointerMovedAfterEnter;
+    handleMouse({
+      'buttons': 0,
+      'type': _kMouseEventMove,
+    }, lastMousePos, edgeScroll: useEdgeScroll);
+    _pointerMovedAfterEnter = moved;
+  }
 
   void tryMoveEdgeOnExit(Offset pos) => handleMouse(
         {
@@ -2250,6 +2255,7 @@ class InputModel {
       // Move mouse to the position of the down event first.
       lastMousePos = ui.Offset(x, y);
       refreshMousePos();
+      _pointerMovedAfterEnter = true;
     }
 
     final pos = handlePointerDevicePos(
