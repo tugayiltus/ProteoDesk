@@ -70,6 +70,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/vcpkg-cache"
           python tools/proteodesk/client_profile.py "$CLIENT_PROFILE" --apply
+          # The same source gives the same files: no time of the build, neither from the client nor from the linker.
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          echo "LINK=-Brepro" >> "$GITHUB_ENV"
           echo "VCPKG_BINARY_SOURCES=clear;files,$(cygpath -m "$RUNNER_TEMP")/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
 
       - name: Install LLVM and Clang
