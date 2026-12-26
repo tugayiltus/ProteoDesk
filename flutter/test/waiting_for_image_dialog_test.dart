@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Binding extends Fake implements RustdeskImpl {
+class _Binding extends Fake implements ProteodeskImpl {
   @override
   String translate(
           {required String name, required String locale, dynamic hint}) =>

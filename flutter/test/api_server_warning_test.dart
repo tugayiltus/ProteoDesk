@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_hbb/common/widgets/api_server_warning.dart';
+import 'package:proteodesk/common/widgets/api_server_warning.dart';
 
 void main() {
   test('warns only for remote HTTP endpoints', () {

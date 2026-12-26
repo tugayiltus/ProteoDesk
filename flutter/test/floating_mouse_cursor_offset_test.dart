@@ -2,11 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart' show isMobile;
-import 'package:flutter_hbb/common/widgets/remote_input.dart';
-import 'package:flutter_hbb/mobile/widgets/floating_mouse.dart';
-import 'package:flutter_hbb/models/input_model.dart';
-import 'package:flutter_hbb/models/model.dart';
+import 'package:proteodesk/common.dart' show isMobile;
+import 'package:proteodesk/common/widgets/remote_input.dart';
+import 'package:proteodesk/mobile/widgets/floating_mouse.dart';
+import 'package:proteodesk/models/input_model.dart';
+import 'package:proteodesk/models/model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

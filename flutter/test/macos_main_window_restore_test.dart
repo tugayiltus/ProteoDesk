@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/utils/multi_window_manager.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/platform_model.dart';
+import 'package:proteodesk/utils/multi_window_manager.dart';
 import 'package:flutter_test/flutter_test.dart' hide isMacOS;
 
 // Saved on the upper display: window_manager measures y from the top of the
@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart' hide isMacOS;
 const _mainFrame =
     '{"width":800.0,"height":600.0,"offsetWidth":100.0,"offsetHeight":-758.0,"isMaximized":false,"isFullscreen":false}';
 
-class _Binding extends Fake implements RustdeskImpl {
+class _Binding extends Fake implements ProteodeskImpl {
   @override
   String mainGetEnv({required String key, dynamic hint}) => '';
 

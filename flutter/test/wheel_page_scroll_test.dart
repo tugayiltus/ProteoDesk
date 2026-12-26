@@ -1,4 +1,4 @@
-import 'package:flutter_hbb/models/wheel_page_scroll.dart';
+import 'package:proteodesk/models/wheel_page_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

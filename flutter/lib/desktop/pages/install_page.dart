@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/desktop/widgets/install_directory_confirmation.dart';
-import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/models/state_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/desktop/widgets/install_directory_confirmation.dart';
+import 'package:proteodesk/desktop/widgets/tabbar_widget.dart';
+import 'package:proteodesk/models/platform_model.dart';
+import 'package:proteodesk/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart';
 import 'package:url_launcher/url_launcher_string.dart';

@@ -1,15 +1,15 @@
 import 'dart:io';
 
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/file_model.dart';
-import 'package:flutter_hbb/models/model.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/file_model.dart';
+import 'package:proteodesk/models/model.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 
 final _sessionId = UuidValue('00000000-0000-4000-8000-000000000001');
 
-class _Binding extends Fake implements RustdeskImpl {
+class _Binding extends Fake implements ProteodeskImpl {
   final sent = <String>[];
   final created = <String>[];
   int nextId = 0;

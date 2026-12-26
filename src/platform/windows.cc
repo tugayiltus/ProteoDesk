@@ -15,7 +15,7 @@
 #include <sddl.h>
 #include <memory>
 
-#ifdef RUSTDESK_SCITER
+#ifdef PROTEODESK_SCITER
 // Share the runner's service operations without loading either UI framework.
 #include "../../flutter/windows/runner/service_control.h"
 

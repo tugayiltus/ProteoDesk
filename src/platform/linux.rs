@@ -121,7 +121,7 @@ lazy_static::lazy_static! {
             log::warn!("Not running as root, SUDO_E_PRESERVES_ENV check skipped");
             false
         } else {
-            let key = format!("__RUSTDESK_SUDO_E_TEST_{}", std::process::id());
+            let key = format!("__PROTEODESK_SUDO_E_TEST_{}", std::process::id());
             let val = "1";
             let expected = format!("{key}={val}");
             Command::new("sudo")
@@ -414,7 +414,7 @@ pub fn is_login_screen_wayland() -> bool {
 /// does, so the login gate does not refuse a greeter the service serves over X11.
 #[cfg(feature = "drm")]
 fn is_wayland_tty_greeter(sid: &str, uid: &str) -> bool {
-    std::env::var("RUSTDESK_FORCED_DISPLAY_SERVER").as_deref() != Ok(DISPLAY_SERVER_X11)
+    std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER").as_deref() != Ok(DISPLAY_SERVER_X11)
         && has_wayland_socket(uid)
         && is_tty_greeter_session(sid)
 }
@@ -510,7 +510,7 @@ mod tty_greeter_tests {
 /// The root service sets this for a greeter `--server`: that process reads the greeter account's
 /// config, which has not synced from root yet when `IS_X11` is computed.
 #[cfg(feature = "drm")]
-pub(crate) const ENV_DRM_CAPTURE: &str = "RUSTDESK_DRM_CAPTURE";
+pub(crate) const ENV_DRM_CAPTURE: &str = "PROTEODESK_DRM_CAPTURE";
 
 /// DRM capture is compiled in and `allow-drm-capture` is on. While it is off, the drm paths in
 /// this crate run as a build without it. The Wayland enumeration in `base` and `scrap` does not
@@ -529,13 +529,13 @@ pub fn drm_capture_enabled() -> bool {
     }
 }
 
-/// An explicit `RUSTDESK_FORCED_DISPLAY_SERVER` is an operator override, and the root service
+/// An explicit `PROTEODESK_FORCED_DISPLAY_SERVER` is an operator override, and the root service
 /// forwards it to the per-user server on purpose: the greeter correction may only fix an
 /// AUTO-detected answer, never argue with the operator — a half-applied override would leave
 /// `get_display_server()` and the DRM routing gates disagreeing with each other.
 #[cfg(feature = "drm")]
 pub(crate) fn display_server_forced() -> bool {
-    std::env::var("RUSTDESK_FORCED_DISPLAY_SERVER").is_ok()
+    std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER").is_ok()
 }
 
 /// X11 as far as the DRM path is concerned: a Wayland greeter is not, unless the operator
@@ -1197,11 +1197,11 @@ fn try_start_server_(desktop: Option<&Desktop>) -> ResultType<Option<Child>> {
                 envs.push(("DBUS_SESSION_BUS_ADDRESS", desktop.dbus.clone()));
             }
             if let Ok(forced_display_server) =
-                std::env::var("RUSTDESK_FORCED_DISPLAY_SERVER")
+                std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER")
             {
                 if !forced_display_server.is_empty() {
                     envs.push((
-                        "RUSTDESK_FORCED_DISPLAY_SERVER",
+                        "PROTEODESK_FORCED_DISPLAY_SERVER",
                         forced_display_server,
                     ));
                 }
@@ -1422,7 +1422,7 @@ fn force_stop_server() {
 pub fn start_os_service() {
     check_if_stop_service();
     stop_rustdesk_servers();
-    let forced_display_server = std::env::var("RUSTDESK_FORCED_DISPLAY_SERVER")
+    let forced_display_server = std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER")
         .ok()
         .filter(|value| !value.is_empty());
     let (uinput_fallback, mut uinput_changes) = uinput_session::watch_seat();
@@ -2744,7 +2744,7 @@ mod desktop {
         fn adopt_wayland_tty_greeter(&mut self) {
             if self.tty_greeter
                 && !self.is_wayland()
-                && std::env::var("RUSTDESK_FORCED_DISPLAY_SERVER").as_deref()
+                && std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER").as_deref()
                     != Ok(DISPLAY_SERVER_X11)
                 && super::has_wayland_socket(&self.uid)
             {

@@ -10,25 +10,25 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_hbb/common/widgets/peers_view.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/models/ab_model.dart';
-import 'package:flutter_hbb/models/chat_model.dart';
-import 'package:flutter_hbb/models/cm_file_model.dart';
-import 'package:flutter_hbb/models/file_model.dart';
-import 'package:flutter_hbb/models/group_model.dart';
-import 'package:flutter_hbb/models/peer_model.dart';
-import 'package:flutter_hbb/models/peer_tab_model.dart';
-import 'package:flutter_hbb/models/printer_model.dart';
-import 'package:flutter_hbb/models/server_model.dart';
-import 'package:flutter_hbb/models/shortcut_model.dart';
-import 'package:flutter_hbb/models/user_model.dart';
-import 'package:flutter_hbb/models/state_model.dart';
-import 'package:flutter_hbb/models/desktop_render_texture.dart';
-import 'package:flutter_hbb/models/terminal_model.dart';
-import 'package:flutter_hbb/common/shared_state.dart';
-import 'package:flutter_hbb/utils/multi_window_manager.dart';
-import 'package:flutter_hbb/utils/http_service.dart' as http;
+import 'package:proteodesk/common/widgets/peers_view.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/models/ab_model.dart';
+import 'package:proteodesk/models/chat_model.dart';
+import 'package:proteodesk/models/cm_file_model.dart';
+import 'package:proteodesk/models/file_model.dart';
+import 'package:proteodesk/models/group_model.dart';
+import 'package:proteodesk/models/peer_model.dart';
+import 'package:proteodesk/models/peer_tab_model.dart';
+import 'package:proteodesk/models/printer_model.dart';
+import 'package:proteodesk/models/server_model.dart';
+import 'package:proteodesk/models/shortcut_model.dart';
+import 'package:proteodesk/models/user_model.dart';
+import 'package:proteodesk/models/state_model.dart';
+import 'package:proteodesk/models/desktop_render_texture.dart';
+import 'package:proteodesk/models/terminal_model.dart';
+import 'package:proteodesk/common/shared_state.dart';
+import 'package:proteodesk/utils/multi_window_manager.dart';
+import 'package:proteodesk/utils/http_service.dart' as http;
 import 'package:tuple/tuple.dart';
 import 'package:image/image.dart' as img2;
 import 'package:flutter_svg/flutter_svg.dart';
@@ -43,12 +43,12 @@ import '../utils/image.dart' as img;
 import '../common/widgets/dialog.dart';
 import 'input_model.dart';
 import 'platform_model.dart';
-import 'package:flutter_hbb/utils/scale.dart';
+import 'package:proteodesk/utils/scale.dart';
 
-import 'package:flutter_hbb/generated_bridge.dart'
-    if (dart.library.html) 'package:flutter_hbb/web/bridge.dart';
-import 'package:flutter_hbb/native/custom_cursor.dart'
-    if (dart.library.html) 'package:flutter_hbb/web/custom_cursor.dart';
+import 'package:proteodesk/generated_bridge.dart'
+    if (dart.library.html) 'package:proteodesk/web/bridge.dart';
+import 'package:proteodesk/native/custom_cursor.dart'
+    if (dart.library.html) 'package:proteodesk/web/custom_cursor.dart';
 
 typedef HandleMsgBox = Function(Map<String, dynamic> evt, String id);
 typedef ReconnectHandle = Function(OverlayDialogManager, SessionID, bool);
@@ -754,7 +754,7 @@ class FfiModel with ChangeNotifier {
       case kUrlActionClose:
         debugPrint("closing all instances");
         Future.microtask(() async {
-          await rustDeskWinManager.closeAllSubWindows();
+          await proteoDeskWinManager.closeAllSubWindows();
           windowManager.close();
         });
         break;
@@ -2683,7 +2683,7 @@ class CanvasModel with ChangeNotifier {
       bumpAmount.y += bumpAmount.y.sign * 0.5;
 
       var bumpMouseSucceeded = _bumpMouseIsWorking &&
-          (await rustDeskWinManager.call(WindowType.Main, kWindowBumpMouse,
+          (await proteoDeskWinManager.call(WindowType.Main, kWindowBumpMouse,
                   {"dx": bumpAmount.x.round(), "dy": bumpAmount.y.round()}))
               .result;
 

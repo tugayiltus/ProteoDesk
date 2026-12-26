@@ -1021,7 +1021,7 @@ mod windows_gui_startup_tests {
         System::Threading::WaitForSingleObject,
     };
 
-    const CHILD_TEST: &str = "RUSTDESK_TEST_GUI_IPC_CHILD";
+    const CHILD_TEST: &str = "PROTEODESK_TEST_GUI_IPC_CHILD";
     const CHILD_TIMEOUT_MS: u32 = 10_000;
     // An unmatched test filter exits with zero without running the child assertions.
     const CHILD_SUCCESS_EXIT_CODE: i32 = 42;

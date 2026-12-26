@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/models/platform_model.dart';
 
 String _resolveApiServer({required String api, required String custom}) {
   final key = 'resolve-api-server:${jsonEncode([api, custom])}';

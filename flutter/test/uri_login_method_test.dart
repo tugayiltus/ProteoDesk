@@ -1,4 +1,4 @@
-import 'package:flutter_hbb/common.dart';
+import 'package:proteodesk/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/desktop/widgets/windows_cm_window_position.dart';
+import 'package:proteodesk/desktop/widgets/windows_cm_window_position.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Toggles the side panel twice and expects each resize to be one `setBounds`

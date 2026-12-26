@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/common/widgets/peers_view.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/desktop/pages/connection_page.dart';
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/peer_model.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/common/widgets/peers_view.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/desktop/pages/connection_page.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/peer_model.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-class _OutgoingClient extends Fake implements RustdeskImpl {
+class _OutgoingClient extends Fake implements ProteodeskImpl {
   @override
   bool isOutgoingOnly({dynamic hint}) => true;
   @override

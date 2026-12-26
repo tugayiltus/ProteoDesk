@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:path/path.dart' as path;
 
 const _nonemptyDirectoryWarning = 'install-directory-not-empty-tip';
