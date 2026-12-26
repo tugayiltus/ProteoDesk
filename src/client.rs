@@ -5393,9 +5393,7 @@ pub mod peer_online {
         }
     }
 
-    async fn create_online_stream() -> ResultType<Stream> {
-        let (rendezvous_server, _servers, _contained) =
-            crate::get_rendezvous_server(READ_TIMEOUT).await;
+    fn online_address(rendezvous_server: &str) -> ResultType<String> {
         let tmp: Vec<&str> = rendezvous_server.split(":").collect();
         if tmp.len() != 2 {
             bail!("Invalid server address: {}", rendezvous_server);
@@ -5404,8 +5402,13 @@ pub mod peer_online {
         if port == 0 {
             bail!("Invalid server address: {}", rendezvous_server);
         }
-        let online_server = format!("{}:{}", tmp[0], port - 1);
-        connect_tcp(online_server, CONNECT_TIMEOUT).await
+        Ok(format!("{}:{}", tmp[0], port - 1))
+    }
+
+    async fn create_online_stream() -> ResultType<Stream> {
+        let (rendezvous_server, _servers, _contained) =
+            crate::get_rendezvous_server(READ_TIMEOUT).await;
+        connect_tcp(online_address(&rendezvous_server)?, CONNECT_TIMEOUT).await
     }
 
     async fn query_online_states_(
@@ -5480,8 +5483,18 @@ pub mod peer_online {
 
     #[cfg(test)]
     mod tests {
+        use super::online_address;
         use crate::client::Client;
         use hbb_common::rendezvous_proto::IceCandidate;
+
+        #[test]
+        fn only_an_own_server_is_asked_for_the_online_status() {
+            for public in ["rs-ny.rustdesk.com:21116", "rustdesk.com:21116"] {
+                assert!(online_address(public).is_err(), "{public}");
+            }
+            let address = online_address("desk.example.com:21116").unwrap();
+            assert_eq!(address, "desk.example.com:21115");
+        }
 
         #[test]
         fn accepts_webrtc_ice_by_session_key_only() {
