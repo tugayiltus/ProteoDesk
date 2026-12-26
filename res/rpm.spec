@@ -2,7 +2,7 @@ Name:       proteodesk
 Version:    1.5.5
 Release:    0
 Summary:    RPM package
-License:    GPL-3.0
+License:    AGPL-3.0
 URL:        https://github.com/tugayiltus/ProteoDesk
 Vendor:     ProteoDesk
 Requires:   gtk3 libxcb libXfixes alsa-lib libva2 gstreamer1-plugins-base
