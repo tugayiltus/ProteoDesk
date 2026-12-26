@@ -263,6 +263,10 @@ jobs:
       - name: Test a signed update with an installed client
         shell: pwsh
         run: |
+          # The installed client starts the installer by itself. With this policy that installation has a log too.
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy -Name Logging -Value voicewarmup
           $packages = "$env:RUNNER_TEMP\packages"
           ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -RustVersion $env:UPDATE_RUST_VERSION
@@ -274,6 +278,18 @@ jobs:
         run: |
           $userLogs = "$env:APPDATA\$env:CLIENT_NAME\log"
           if (Test-Path $userLogs) { Copy-Item $userLogs "$env:RUNNER_TEMP\logs\client" -Recurse }
+          # The installed client runs with the system account, and so does the installation that it starts.
+          foreach ($profileFolder in 'System32\config\systemprofile', 'ServiceProfiles\LocalService') {
+            $serviceLogs = "$env:windir\$profileFolder\AppData\Roaming\$env:CLIENT_NAME\log"
+            if (Test-Path $serviceLogs) {
+              Copy-Item $serviceLogs "$env:RUNNER_TEMP\logs\client-$(Split-Path $profileFolder -Leaf)" -Recurse
+            }
+          }
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\logs\installer" | Out-Null
+          Get-ChildItem "$env:windir\Temp", "$env:windir\SystemTemp", $env:TEMP -Filter 'MSI*.LOG' -ErrorAction SilentlyContinue |
+            Copy-Item -Destination "$env:RUNNER_TEMP\logs\installer"
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -ErrorAction SilentlyContinue |
+            Format-List TimeCreated, Id, Message | Out-File "$env:RUNNER_TEMP\logs\installer\events.log" -Encoding utf8
 
       - name: Keep the logs of a failed run
         if: failure()
