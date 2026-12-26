@@ -143,7 +143,8 @@ try {
         "$($machine.version) $($machine.platform) $($machine.architecture) $($machine.kind)" -eq
             "$(Get-VersionOf $Msi) windows x86_64 msi"
     }
-    Check 'automatic update: the newer package is installed' { (Get-Version) -eq (Get-VersionOf $NewerMsi) } 600
+    # Windows shows the version of a package with four parts, the name of the file has three.
+    Check 'automatic update: the newer package is installed' { (Get-Version) -eq "$(Get-VersionOf $NewerMsi).0" } 600
     Check 'automatic update: the service runs' {
         Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running'
     } 120
