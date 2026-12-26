@@ -91,11 +91,12 @@ Test-Removed 'removal'
 $renamed = "$(Split-Path $Exe)\$Name-host=other.example.com,key=other,.exe"
 Copy-Item $Exe $renamed
 Start-Process $renamed -ArgumentList '--server'
-$userLogs = "$env:APPDATA\$Name\log\server\*"
+$userLogs = "$env:APPDATA\$Name\log\server"
 Check 'renamed exe: it goes to the ID server of the profile' {
-    Select-String -Path $userLogs -SimpleMatch 'start rendezvous mediator of id.example.com' -Quiet -ErrorAction SilentlyContinue
+    # The folder comes with the first line of the log, and Select-String stops the test without it.
+    (Test-Path $userLogs) -and (Select-String -Path "$userLogs\*" -SimpleMatch 'start rendezvous mediator of id.example.com' -Quiet)
 } 120
-Check 'renamed exe: it does not go to the server in its name' { -not (Select-String -Path $userLogs -SimpleMatch 'other.example.com' -Quiet) }
+Check 'renamed exe: it does not go to the server in its name' { -not (Select-String -Path "$userLogs\*" -SimpleMatch 'other.example.com' -Quiet) }
 Get-Process $Name | Stop-Process -Force
 
 Start-Process $Exe -ArgumentList '--silent-install'
