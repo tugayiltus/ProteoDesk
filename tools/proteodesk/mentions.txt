@@ -72,5 +72,3 @@ docs/(README|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)-[A-Z]+\.md  .+
 res/rustdesk-server-pro-ar\.svg  .+
 # Translated store texts, open until L1 (open)
 fastlane/metadata/android/(es-ES|fr-FR|it-IT|nl-NL|pt-BR|zh-CN)/.+  .+
-# Old names in the ignore lists and in a project file of the development environment, which no build reads (open)
-(flutter/)?\.gitignore|flutter/android/flutter_hbb_android\.iml  .+
