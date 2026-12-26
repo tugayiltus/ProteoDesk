@@ -17,7 +17,7 @@ pub const APPLICATION_ID: &str = "io.github.tugayiltus.proteodesk";
 pub const REPOSITORY_URL: &str = "https://github.com/tugayiltus/ProteoDesk";
 
 /// The name of the original project. Its settings, services and registry keys belong to another program.
-const ORIGINAL_NAME: &str = "RustDesk";
+pub(crate) const ORIGINAL_NAME: &str = "RustDesk";
 
 /// Safe to call more than once. A name that a profile has already set stays.
 pub fn init() {

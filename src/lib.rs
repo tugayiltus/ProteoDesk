@@ -22,6 +22,8 @@ pub use self::rendezvous_mediator::*;
 /// cbindgen:ignore
 pub mod common;
 pub mod identity;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod takeover;
 #[cfg(not(any(target_os = "ios")))]
 pub mod ipc;
 #[cfg(not(any(

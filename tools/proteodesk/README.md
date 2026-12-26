@@ -37,3 +37,19 @@ The workflow `proteodesk-windows.yml` builds the profile `test`, makes the packa
 ## Go back to an older version
 
 To go back to an older version, remove the installed one and install the older package. The installer refuses to replace a newer version directly. The device keeps its ID.
+
+## Take over the identity of an earlier installation
+
+ProteoDesk never reads the settings of RustDesk by itself. One command copies the identity and the settings of the same account on the same computer:
+
+```
+proteodesk --take-over-settings [NAME] [--replace]
+```
+
+- `NAME` is the name of the earlier program. Without it, it is `RustDesk`.
+- Close ProteoDesk and stop its service first. The command refuses to run beside it.
+- With `--replace`, an identity that ProteoDesk already has is moved to a folder `before-takeover-...`. Without it, the command stops.
+- On Windows, the installed service has its own settings. Add `--service` in a console of an administrator for them.
+- On Linux and macOS, run it as the account that has the settings, for the service as root (`sudo -H`).
+
+The earlier settings stay as they are. Do not run the earlier program with the same ID after this: remove it or give it a new ID.

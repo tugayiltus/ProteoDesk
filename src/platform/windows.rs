@@ -4354,6 +4354,16 @@ fn get_uninstall_amyuni_idd() -> String {
     }
 }
 
+/// The service runs as the system account, and the settings of that account are in the folder of the
+/// local service, see `patch` in `hbb_common::config`.
+pub fn service_settings_root() -> ResultType<PathBuf> {
+    let system_directory = installer_shell::get_system_executable("")?;
+    let windows_directory = system_directory
+        .parent()
+        .ok_or_else(|| anyhow!("Windows directory not found"))?;
+    Ok(windows_directory.join(r"ServiceProfiles\LocalService\AppData\Roaming"))
+}
+
 #[inline]
 pub fn is_self_service_running() -> bool {
     is_service_running(&crate::get_app_name())

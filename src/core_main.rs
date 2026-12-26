@@ -106,6 +106,14 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
         i += 1;
     }
+    // Before the first access to the settings, which creates a new identity.
+    if args.first().map(String::as_str) == Some(crate::takeover::COMMAND) {
+        if let Err(err) = crate::takeover::run(&args[1..]) {
+            println!("{err:#}");
+            std::process::exit(1);
+        }
+        return None;
+    }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]
