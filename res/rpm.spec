@@ -1,17 +1,21 @@
-Name:       rustdesk
+Name:       proteodesk
 Version:    1.5.5
 Release:    0
 Summary:    RPM package
-License:    GPL-3.0
-URL:        https://rustdesk.com
-Vendor:     rustdesk <info@rustdesk.com>
+License:    AGPL-3.0
+URL:        https://github.com/tugayiltus/ProteoDesk
+Vendor:     ProteoDesk
 Requires:   gtk3 libxcb libXfixes alsa-lib libva2 gstreamer1-plugins-base
 Recommends: libayatana-appindicator-gtk3 libxdo
 
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Scriptlets/
 
+# Libraries that other packages also ship (Flutter engine, Sciter) have the same build ID there.
+# Without the links in /usr/lib/.build-id the packages can be installed beside each other.
+%global _build_id_links none
+
 %description
-The best open-source remote desktop client software, written in Rust.
+Open-source remote desktop client for your own server, written in Rust.
 
 %prep
 # we have no source, so nothing here
@@ -23,27 +27,27 @@ The best open-source remote desktop client software, written in Rust.
 
 %install
 mkdir -p %{buildroot}/usr/bin/
-mkdir -p %{buildroot}/usr/share/rustdesk/
-mkdir -p %{buildroot}/usr/share/rustdesk/files/
+mkdir -p %{buildroot}/usr/share/proteodesk/
+mkdir -p %{buildroot}/usr/share/proteodesk/files/
 mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps/
 mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps/
-install -m 755 $HBB/target/release/rustdesk %{buildroot}/usr/bin/rustdesk
-install $HBB/libsciter-gtk.so %{buildroot}/usr/share/rustdesk/libsciter-gtk.so
-install $HBB/res/rustdesk.service %{buildroot}/usr/share/rustdesk/files/
-install $HBB/res/128x128@2x.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/rustdesk.png
-install $HBB/res/scalable.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/rustdesk.svg
-install $HBB/res/rustdesk.desktop %{buildroot}/usr/share/rustdesk/files/
-install $HBB/res/rustdesk-link.desktop %{buildroot}/usr/share/rustdesk/files/
+install -m 755 $HBB/target/release/proteodesk %{buildroot}/usr/bin/proteodesk
+install $HBB/libsciter-gtk.so %{buildroot}/usr/share/proteodesk/libsciter-gtk.so
+install $HBB/res/proteodesk.service %{buildroot}/usr/share/proteodesk/files/
+install $HBB/res/128x128@2x.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/proteodesk.png
+install $HBB/res/scalable.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/proteodesk.svg
+install $HBB/res/proteodesk.desktop %{buildroot}/usr/share/proteodesk/files/
+install $HBB/res/proteodesk-link.desktop %{buildroot}/usr/share/proteodesk/files/
 
 %files
-/usr/bin/rustdesk
-/usr/share/rustdesk/libsciter-gtk.so
-/usr/share/rustdesk/files/rustdesk.service
-/usr/share/icons/hicolor/256x256/apps/rustdesk.png
-/usr/share/icons/hicolor/scalable/apps/rustdesk.svg
-/usr/share/rustdesk/files/rustdesk.desktop
-/usr/share/rustdesk/files/rustdesk-link.desktop
-/usr/share/rustdesk/files/__pycache__/*
+/usr/bin/proteodesk
+/usr/share/proteodesk/libsciter-gtk.so
+/usr/share/proteodesk/files/proteodesk.service
+/usr/share/icons/hicolor/256x256/apps/proteodesk.png
+/usr/share/icons/hicolor/scalable/apps/proteodesk.svg
+/usr/share/proteodesk/files/proteodesk.desktop
+/usr/share/proteodesk/files/proteodesk-link.desktop
+/usr/share/proteodesk/files/__pycache__/*
 
 %changelog
 # let's skip this for now
@@ -56,26 +60,26 @@ case "$1" in
   ;;
   2)
     # for upgrade
-    systemctl stop rustdesk || true
+    systemctl stop proteodesk || true
   ;;
 esac
 
 %post
-cp /usr/share/rustdesk/files/rustdesk.service /etc/systemd/system/rustdesk.service
-cp /usr/share/rustdesk/files/rustdesk.desktop /usr/share/applications/
-cp /usr/share/rustdesk/files/rustdesk-link.desktop /usr/share/applications/
+cp /usr/share/proteodesk/files/proteodesk.service /etc/systemd/system/proteodesk.service
+cp /usr/share/proteodesk/files/proteodesk.desktop /usr/share/applications/
+cp /usr/share/proteodesk/files/proteodesk-link.desktop /usr/share/applications/
 systemctl daemon-reload
-systemctl enable rustdesk
-systemctl start rustdesk
+systemctl enable proteodesk
+systemctl start proteodesk
 update-desktop-database
 
 %preun
 case "$1" in
   0)
     # for uninstall
-    systemctl stop rustdesk || true
-    systemctl disable rustdesk || true
-    rm /etc/systemd/system/rustdesk.service || true
+    systemctl stop proteodesk || true
+    systemctl disable proteodesk || true
+    rm /etc/systemd/system/proteodesk.service || true
   ;;
   1)
     # for upgrade
@@ -86,8 +90,8 @@ esac
 case "$1" in
   0)
     # for uninstall
-    rm /usr/share/applications/rustdesk.desktop || true
-    rm /usr/share/applications/rustdesk-link.desktop || true
+    rm /usr/share/applications/proteodesk.desktop || true
+    rm /usr/share/applications/proteodesk-link.desktop || true
     update-desktop-database
   ;;
   1)

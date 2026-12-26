@@ -1,4 +1,4 @@
-package com.carriez.flutter_hbb
+package io.github.tugayiltus.proteodesk
 
 import android.Manifest.permission.*
 import android.annotation.SuppressLint

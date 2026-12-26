@@ -1,1 +1,1 @@
-An open-source remote desktop application, the TeamViewer alternative
+Remote desktop client for your own server

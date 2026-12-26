@@ -13,7 +13,7 @@ A remote desktop client for your own server. An administrator manages the device
 - Can be built for Windows with a [profile](tools/proteodesk/README.md): own name, server, key and settings
 - On Windows, installs updates from its own management service, only with valid signatures
 
-The Windows build is tested on GitHub Actions: installation, upgrade, going back, removal and update. Its packages have no signature. The additions were also tested on Linux arm64. ProteoDesk has not been tested on macOS, Android and iOS.
+The Windows build is tested on GitHub Actions: installation, upgrade, going back, removal and update. Its packages have no signature. The additions were also tested on Linux arm64. The Linux packages and the projects for macOS, Android and iOS have not been built under the name ProteoDesk.
 
 ## Guides
 
@@ -31,4 +31,4 @@ The steps that build and test every version are in [the workflows](.github/workf
 
 ## License
 
-AGPL-3.0, see [LICENCE](LICENCE). ProteoDesk is a changed version of the [RustDesk client](https://github.com/rustdesk/rustdesk). It is an independent project, not made or supported by RustDesk. Some file, program and setting names still come from there.
+AGPL-3.0, see [LICENCE](LICENCE). ProteoDesk is a changed version of the [RustDesk client](https://github.com/rustdesk/rustdesk). It is an independent project, not made or supported by RustDesk. Some protocol, setting and driver names still come from there. The translated pages in `docs` still describe the original project.

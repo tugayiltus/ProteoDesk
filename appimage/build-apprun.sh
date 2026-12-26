@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AppRun v2.0.0, which appimage-builder downloads, splits every argument into a 1 KiB stack
-# buffer, so any argument of 1024 bytes or more aborts the AppImage before RustDesk starts.
+# buffer, so any argument of 1024 bytes or more aborts the AppImage before ProteoDesk starts.
 # It also appends the host's LD_LIBRARY_PATH after a ":", so an unset one leaves an empty element
 # that makes the loader search the current directory for libraries.
 # Build it with apprun-split-arguments.patch and apprun-no-empty-library-path.patch into the path

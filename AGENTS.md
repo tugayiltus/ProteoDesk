@@ -1,4 +1,6 @@
-# RustDesk Guide
+# ProteoDesk client: rules for developers
+
+ProteoDesk is an independent product. No product change is taken over from RustDesk. Third-party libraries, also those kept by rustdesk-org, keep their names, sources and pins. Stock RustDesk clients and servers still have to work with this client.
 
 ## Project Layout
 
@@ -16,7 +18,7 @@
 * `libs/base/src/config/keys.rs` the single import path for all options
 
 ### Key Components
-- **Remote Desktop Protocol**: Custom protocol implemented in `src/rendezvous_mediator.rs` for communicating with rustdesk-server
+- **Remote Desktop Protocol**: Custom protocol implemented in `src/rendezvous_mediator.rs` for communicating with hbbs and hbbr of ProteoDesk Server
 - **Screen Capture**: Platform-specific screen capture in `libs/scrap/`
 - **Input Handling**: Cross-platform input simulation in `libs/enigo/`
 - **Audio/Video Services**: Real-time audio/video streaming in `src/server/`
@@ -82,9 +84,9 @@ workspace member. `base::config::keys` re-exports the handful of keys
 
 ## Android JNI
 
-* Custom clients move the Kotlin classes out of `com.carriez.flutter_hbb` into their own package; only the `ffi` package keeps its name. A `Java_com_carriez_flutter_1hbb_*` export therefore does not link there and the app crashes with `UnsatisfiedLinkError`.
+* Custom clients move the Kotlin classes out of `io.github.tugayiltus.proteodesk` into their own package; only the `ffi` package keeps its name. A `Java_io_github_tugayiltus_proteodesk_*` export therefore does not link there and the app crashes with `UnsatisfiedLinkError`.
 * Declare every `external fun` in `ffi.FFI` (`flutter/android/app/src/main/kotlin/ffi.kt`) and export it from Rust as `Java_ffi_FFI_*`. A class elsewhere that needs one calls it through `FFI`.
-* From Rust, reach app classes only through objects Kotlin passed in (`call_method` on a `GlobalRef`), never by a class name such as `find_class("com/carriez/...")`. Mark each Kotlin method Rust calls this way `@Keep`, or R8 renames it in release builds and the call fails with `NoSuchMethodError`.
+* From Rust, reach app classes only through objects Kotlin passed in (`call_method` on a `GlobalRef`), never by a class name such as `find_class("io/github/tugayiltus/...")`. Mark each Kotlin method Rust calls this way `@Keep`, or R8 renames it in release builds and the call fails with `NoSuchMethodError`.
 
 ## Web (Flutter Web) Architecture
 
@@ -176,7 +178,7 @@ Before considering any implementation complete, perform a minimization pass over
 A refactor added to cover a corner case rarely converges. Each new counter, timestamp, cache or eviction/expiry rule interacts with state that existing code relies on, and the next review round finds the problems it introduced.
 
 * A corner case is still worth fixing when the fix is easy and low-risk: a local change of a few lines that adds no state and changes no existing lookup, such as moving a check or refusing bad input earlier.
-* When the only fix needs new state, a new lifecycle rule or a restructure, and the code already fails cleanly there or behaves as master does, document it as a known limit in the PR instead. Anything beyond the easy fix needs the maintainer's explicit go-ahead first.
+* When the only fix needs new state, a new lifecycle rule or a restructure, and the code already fails cleanly there or behaves as `proteodesk/develop` does, document it as a known limit in the PR instead. Anything beyond the easy fix needs the maintainer's explicit go-ahead first.
 * Before adding state that reorders, expires or reuses existing data, list every lookup that reads that data and check each one still holds.
 * Prefer a clean failure, where the operation reports an error, over machinery that tries to make a rare case succeed.
 * A severity label from any reviewer (P1, Critical, Major) is not a triage result. Apply the next rule by consequence, not by label.
@@ -197,7 +199,7 @@ Peers of different versions still connect to each other, and unattended hosts ar
 
 ## Tests
 
-* A fix gets regression tests for the reported behavior only: they fail on master and pass with the fix. One to three tests is normal.
+* A fix gets regression tests for the reported behavior only: they fail on `proteodesk/develop` and pass with the fix. One to three tests is normal.
 * Assert what the user sees or what the API returns. Do not test private state, the order an algorithm runs its steps in, or each corner case raised in review.
 * Do not add test infrastructure (browser runners, golden/screenshot harnesses, new mock layers, test-only hooks in production code) for a bug fix unless the maintainer asks.
 * If the test diff is more than twice the fix, cut it back to the tests that pin the reported behavior. A state that needs long setup to reach is usually too rare to fix.
@@ -212,7 +214,7 @@ Peers of different versions still connect to each other, and unattended hosts ar
 * A missing local Windows, macOS or Linux machine is no reason to skip an end-to-end test or to hand it back to the author: run it on a GitHub-hosted runner (`windows-2022`, `windows-11-arm`, `macos-latest`, `ubuntu-24.04`).
 * Start the workflow with a `push` to a throwaway branch (`workflow_dispatch` only sees workflows on the default branch), and delete the branch afterwards.
 * Test the PR's CI artifact, or a build made in the workflow, and record the commit, runner image and result in the PR.
-* Peers need no rendezvous server: before the first start, write `password` in `RustDesk.toml` and `direct-server = 'Y'`, `custom-rendezvous-server = '127.0.0.1'` in `RustDesk2.toml`, then connect to `127.0.0.1:21118` with `--connect ... --password <pw>` or a small protocol client.
+* Peers need no rendezvous server: before the first start, write `password` in `ProteoDesk.toml` and `direct-server = 'Y'`, `custom-rendezvous-server = '127.0.0.1'` in `ProteoDesk2.toml`, then connect to `127.0.0.1:21118` with `--connect ... --password <pw>` or a small protocol client.
 * Script any step that waits for a person, such as UAC, and say so in the PR. On `windows-2022` the job is a full administrator and UAC asks nothing; for a standard or split-token user, create one with `New-LocalUser` and start the app with `CreateProcessWithLogonW`.
 * Logs and artifacts of this repository are public: use throwaway accounts and passwords, print no IDs or tokens, and encrypt anything you take out.
 * Put PR screenshots in a secret gist (`gh gist create` without `--public`, then push the PNGs with git, since it takes no binary files) and embed them by their `gist.githubusercontent.com/<user>/<id>/raw/<sha>/<file>` URL.
@@ -249,7 +251,7 @@ Then translate that source into the file's target language (infer the language f
 
 * Only fill empty values. Never change keys, and never touch existing non-empty translations.
 * Preserve placeholders (`{}`) and escape sequences (`\n`, `\"`) exactly as in the source.
-* Do not translate brand or technical tokens: `RustDesk`, `Socks5`, `TLS`, `UAC`, `Wayland`, `X11`, `TCP`, `UDP`, `2FA`, `RDP`, `D3D`, etc.
+* Do not translate brand or technical tokens: `ProteoDesk`, `Socks5`, `TLS`, `UAC`, `Wayland`, `X11`, `TCP`, `UDP`, `2FA`, `RDP`, `D3D`, etc.
 * Copy URL values (e.g. `doc_*` keys) verbatim from `en.rs`.
 
 ### Adding new keys (feature work)
