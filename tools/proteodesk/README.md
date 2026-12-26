@@ -37,3 +37,7 @@ The workflow `proteodesk-windows.yml` builds the profile `test`, makes the packa
 ## Go back to an older version
 
 To go back to an older version, remove the installed one and install the older package. The installer refuses to replace a newer version directly. The device keeps its ID.
+
+## Logo and icons
+
+`render_brand.py` draws all icons, the banners and the preview picture for GitHub from the three files in `res/brand`. Change one of these files and run it, do not edit the written pictures. The letters of the name are outlines of the font Inter (SIL Open Font License 1.1).
