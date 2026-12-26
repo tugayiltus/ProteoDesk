@@ -128,6 +128,7 @@ pub fn init_sodium() {
 }
 
 pub fn global_init() -> bool {
+    crate::identity::init();
     init_sodium();
     #[cfg(all(target_os = "linux", feature = "drm"))]
     crate::platform::linux::dispatch_wayland_display_probe();
@@ -1164,12 +1165,8 @@ pub fn do_check_software_update() -> ResultType<()> {
 
 #[inline]
 pub fn get_app_name() -> String {
+    crate::identity::init();
     hbb_common::config::APP_NAME.read().unwrap().clone()
-}
-
-#[inline]
-pub fn is_rustdesk() -> bool {
-    hbb_common::config::APP_NAME.read().unwrap().eq("RustDesk")
 }
 
 #[inline]
@@ -2459,7 +2456,7 @@ pub fn has_build_profile() -> bool {
 }
 
 /// Applies the profile of this build. A build with a profile takes no other custom client settings.
-fn load_build_profile(profile: Option<&str>) -> bool {
+pub(crate) fn load_build_profile(profile: Option<&str>) -> bool {
     let Some(profile) = profile.filter(|x| !x.is_empty()) else {
         return false;
     };
@@ -2471,6 +2468,7 @@ fn load_build_profile(profile: Option<&str>) -> bool {
 }
 
 pub fn load_custom_client() {
+    crate::identity::init();
     if load_build_profile(BUILD_PROFILE) {
         return;
     }
@@ -2571,7 +2569,9 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
+/// The signed text of RustDesk for custom clients. It keeps working in a build without a profile (ADR-0022).
 pub fn read_custom_client(config: &str) {
+    crate::identity::init();
     if load_build_profile(BUILD_PROFILE) {
         return;
     }
@@ -2600,7 +2600,11 @@ pub fn read_custom_client(config: &str) {
 fn apply_custom_client(mut data: HashMap<String, serde_json::Value>) {
     if let Some(app_name) = data.remove("app-name") {
         if let Some(app_name) = app_name.as_str() {
-            *config::APP_NAME.write().unwrap() = app_name.to_owned();
+            if crate::identity::is_name_of_original(app_name) {
+                log::error!("The name of a custom client must not begin with that of RustDesk");
+            } else {
+                *config::APP_NAME.write().unwrap() = app_name.to_owned();
+            }
         }
     }
 
@@ -2680,7 +2684,7 @@ pub fn get_builtin_option(key: &str) -> String {
 
 #[inline]
 pub fn is_custom_client() -> bool {
-    get_app_name() != "RustDesk"
+    get_app_name() != crate::identity::PRODUCT_NAME
 }
 
 pub fn verify_login(_raw: &str, _id: &str) -> bool {
