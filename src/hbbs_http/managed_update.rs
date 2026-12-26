@@ -578,6 +578,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_file_that_the_service_does_not_have_ends_the_try() {
+        let package = format!("{}.{PACKAGE}", "b".repeat(64));
+        let manifest = format!("{}.release-1.5.6.json", "a".repeat(64));
+        for missing in [
+            "timestamp.json",
+            "7.snapshot.json",
+            "9.targets.json",
+            manifest.as_str(),
+            package.as_str(),
+        ] {
+            let folder = Folder::new();
+            let mut service = service(entry(&"b".repeat(64), 17));
+            service.answers.remove(missing);
+            let result = download(&service, folder.0.clone(), &offer()).await;
+            let error = result.unwrap_err().to_string();
+            assert!(
+                error.contains("service does not have"),
+                "{missing}: {error}"
+            );
+            let asked = service.asked.borrow();
+            let count = asked.iter().filter(|name| *name == missing).count();
+            assert_eq!(count, 1, "{missing} is asked for once");
+            assert_eq!(asked.last().map(String::as_str), Some(missing));
+        }
+    }
+
+    #[tokio::test]
     async fn an_offer_with_a_path_as_a_name_is_refused() {
         let mut service = Fake::default();
         assert_eq!(offered(&service, &MACHINE).await.unwrap(), None);
