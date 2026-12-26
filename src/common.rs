@@ -2515,7 +2515,25 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// The checked profile of this build (tools/proteodesk/client_profile.py), empty in a build without one.
+const BUILD_PROFILE: Option<&str> = option_env!("PROTEODESK_PROFILE");
+
+/// Applies the profile of this build. A build with a profile takes no other custom client settings.
+fn load_build_profile(profile: Option<&str>) -> bool {
+    let Some(profile) = profile.filter(|x| !x.is_empty()) else {
+        return false;
+    };
+    match serde_json::from_str(profile) {
+        Ok(data) => apply_custom_client(data),
+        Err(err) => log::error!("The profile of this build is not valid: {err}"),
+    }
+    true
+}
+
 pub fn load_custom_client() {
+    if load_build_profile(BUILD_PROFILE) {
+        return;
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2614,6 +2632,9 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    if load_build_profile(BUILD_PROFILE) {
+        return;
+    }
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
@@ -2627,13 +2648,16 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to dec custom client config");
         return;
     };
-    let Ok(mut data) =
+    let Ok(data) =
         serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(&data)
     else {
         log::error!("Failed to parse custom client config");
         return;
     };
+    apply_custom_client(data);
+}
 
+fn apply_custom_client(mut data: HashMap<String, serde_json::Value>) {
     if let Some(app_name) = data.remove("app-name") {
         if let Some(app_name) = app_name.as_str() {
             *config::APP_NAME.write().unwrap() = app_name.to_owned();
@@ -3110,6 +3134,37 @@ mod tests {
         self,
         time::{interval, interval_at, sleep, Duration, Instant, Interval},
     };
+
+    #[test]
+    fn a_build_profile_is_applied_without_a_signature() {
+        assert!(!load_build_profile(None));
+        assert!(!load_build_profile(Some("")));
+        assert!(load_build_profile(Some("not json")));
+
+        // Options that no other test reads: the settings are shared by all tests of this process.
+        let profile = r#"{
+            "default-settings": {"hide-tray": "Y"},
+            "override-settings": {"preset-note": "from the profile"}
+        }"#;
+        assert!(load_build_profile(Some(profile)));
+        let builtin = config::BUILTIN_SETTINGS
+            .read()
+            .unwrap()
+            .get("hide-tray")
+            .cloned();
+        assert_eq!(builtin.as_deref(), Some("Y"));
+        assert_eq!(Config::get_option("preset-note"), "from the profile");
+        Config::set_option("preset-note".to_owned(), "from the user".to_owned());
+        assert_eq!(Config::get_option("preset-note"), "from the profile");
+        config::BUILTIN_SETTINGS
+            .write()
+            .unwrap()
+            .remove("hide-tray");
+        config::OVERWRITE_SETTINGS
+            .write()
+            .unwrap()
+            .remove("preset-note");
+    }
 
     #[test]
     fn relay_uuid_rejects_control_bytes_but_not_other_id_formats() {

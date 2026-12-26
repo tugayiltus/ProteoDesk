@@ -1,0 +1,9 @@
+{
+  "name": "ProteoDeskTest",
+  "server": "id.example.com",
+  "relay": "relay.example.com:21117",
+  "api": "https://desk.example.com",
+  "key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+  "defaults": { "enable-audio": "N" },
+  "fixed": { "enable-tunnel": "N", "approve-mode": "password" }
+}

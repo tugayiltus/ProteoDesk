@@ -20,6 +20,19 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
 
 jobs:
+  profile:
+    name: Tests of the client profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test the check of profiles
+        run: python3 tools/proteodesk/test_client_profile.py -v
+
   rust:
     name: Rust unit tests
     runs-on: ubuntu-24.04
