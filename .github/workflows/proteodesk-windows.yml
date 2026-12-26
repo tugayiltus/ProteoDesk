@@ -11,8 +11,12 @@ on:
       - .github/workflows/proteodesk-windows.yml
       - .github/workflows/proteodesk-bridge.yml
       - tools/proteodesk/client_profile.py
-      - tools/proteodesk/windows-package-test.ps1
+      - tools/proteodesk/windows-*.ps1
+      - tools/proteodesk/update_service.py
       - tools/proteodesk/profiles/**
+      - proteodesk/update/**
+      - src/updater.rs
+      - src/hbbs_http/managed_update.rs
       - libs/portable/**
       - res/msi/**
   schedule:
@@ -28,6 +32,8 @@ concurrency:
 
 env:
   RUST_VERSION: "1.75"
+  # The check of updates needs a newer one (ADR-0025).
+  UPDATE_RUST_VERSION: "1.100.0"
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
@@ -64,6 +70,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/vcpkg-cache"
           python tools/proteodesk/client_profile.py "$CLIENT_PROFILE" --apply
+          # The same source gives the same files: no time of the build, neither from the client nor from the linker.
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          echo "LINK=-Brepro" >> "$GITHUB_ENV"
           echo "VCPKG_BINARY_SOURCES=clear;files,$(cygpath -m "$RUNNER_TEMP")/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
 
       - name: Install LLVM and Clang
@@ -149,6 +158,15 @@ jobs:
           mv flutter/build/windows/x64/runner/Release rustdesk
           mv rustdesk/rustdesk.exe "rustdesk/$CLIENT_NAME.exe"
 
+      # Without a root of trust, so that a package of this workflow refuses every update.
+      - name: Build the check of updates
+        working-directory: proteodesk/update
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$UPDATE_RUST_VERSION" --profile minimal
+          cargo "+$UPDATE_RUST_VERSION" build --release --locked 2>&1 | tee "$RUNNER_TEMP/logs/update.log"
+          cp target/release/proteodesk-update.exe ../../rustdesk/
+
       - name: Add the drivers of upstream
         run: |
           set -euo pipefail
@@ -220,12 +238,38 @@ jobs:
           )
           $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
+      # Two runs of one commit show with these lists which files are the same in each build.
+      - name: List the checksums of all files
+        run: |
+          set -euo pipefail
+          { find rustdesk -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
+            while read -r file; do echo "$(sha256sum < "$file" | cut -d ' ' -f 1)  ${file#"$(cygpath "$RUNNER_TEMP")/"}"; done > "$RUNNER_TEMP/checksums.txt"
+          test -s "$RUNNER_TEMP/checksums.txt"
+
+      - name: Keep the checksums
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-package-checksums
+          path: ${{ runner.temp }}/checksums.txt
+          retention-days: 30
+
       - name: Test installation, upgrade, rollback and removal
         shell: pwsh
         run: |
           $packages = "$env:RUNNER_TEMP\packages"
           ./tools/proteodesk/windows-package-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -Exe "$packages\$env:CLIENT_NAME.exe"
+
+      - name: Test a signed update with an installed client
+        shell: pwsh
+        run: |
+          # The installed client starts the installer by itself. With this policy that installation has a log too.
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy -Name Logging -Value voicewarmup
+          $packages = "$env:RUNNER_TEMP\packages"
+          ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
+            -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -RustVersion $env:UPDATE_RUST_VERSION
 
       # An artifact cannot hold files of two drives.
       - name: Collect the logs of the client
@@ -234,6 +278,18 @@ jobs:
         run: |
           $userLogs = "$env:APPDATA\$env:CLIENT_NAME\log"
           if (Test-Path $userLogs) { Copy-Item $userLogs "$env:RUNNER_TEMP\logs\client" -Recurse }
+          # The installed client runs with the system account, and so does the installation that it starts.
+          foreach ($profileFolder in 'System32\config\systemprofile', 'ServiceProfiles\LocalService') {
+            $serviceLogs = "$env:windir\$profileFolder\AppData\Roaming\$env:CLIENT_NAME\log"
+            if (Test-Path $serviceLogs) {
+              Copy-Item $serviceLogs "$env:RUNNER_TEMP\logs\client-$(Split-Path $profileFolder -Leaf)" -Recurse
+            }
+          }
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\logs\installer" | Out-Null
+          Get-ChildItem "$env:windir\Temp", "$env:windir\SystemTemp", $env:TEMP -Filter 'MSI*.LOG' -ErrorAction SilentlyContinue |
+            Copy-Item -Destination "$env:RUNNER_TEMP\logs\installer"
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller' } -ErrorAction SilentlyContinue |
+            Format-List TimeCreated, Id, Message | Out-File "$env:RUNNER_TEMP\logs\installer\events.log" -Encoding utf8
 
       - name: Keep the logs of a failed run
         if: failure()

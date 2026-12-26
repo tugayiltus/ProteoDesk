@@ -90,8 +90,30 @@ fn install_android_deps() {
     println!("cargo:rustc-link-lib=OpenSLES");
 }
 
+/// Two builds of one commit are the same only without the time of the build.
+fn fix_build_date() {
+    const VERSION_FILE: &str = "src/version.rs";
+    println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
+    let Ok(epoch) = std::env::var("SOURCE_DATE_EPOCH") else {
+        return;
+    };
+    let time = epoch
+        .parse()
+        .ok()
+        .and_then(|seconds| hbb_common::chrono::DateTime::from_timestamp(seconds, 0))
+        .expect("SOURCE_DATE_EPOCH is not a time in seconds");
+    let version = std::fs::read_to_string(VERSION_FILE).unwrap();
+    let (before, _) = version
+        .split_once("pub const BUILD_DATE")
+        .expect("src/version.rs has no build date");
+    let date = time.format("%Y-%m-%d %H:%M");
+    let fixed = format!("{before}pub const BUILD_DATE: &str = \"{date}\";\n");
+    std::fs::write(VERSION_FILE, fixed).unwrap();
+}
+
 fn main() {
     hbb_common::gen_version();
+    fix_build_date();
     install_android_deps();
     #[cfg(all(windows, feature = "inline"))]
     build_manifest();

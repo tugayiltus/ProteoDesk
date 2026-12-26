@@ -158,8 +158,14 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
         log::error!("Error checking for updates: {}", e);
     }
 
+    // A server with maintenance windows needs more checks than one a day.
+    let regular_interval = if crate::common::has_build_profile() {
+        RETRY_INTERVAL
+    } else {
+        DUR_ONE_DAY
+    };
     let mut last_check_time = Instant::now();
-    let mut check_interval = DUR_ONE_DAY;
+    let mut check_interval = regular_interval;
     loop {
         let recv_res = rx_msg.recv_timeout(check_interval);
         match &recv_res {
@@ -178,7 +184,7 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
                     check_interval = RETRY_INTERVAL;
                 } else {
                     last_check_time = Instant::now();
-                    check_interval = DUR_ONE_DAY;
+                    check_interval = regular_interval;
                 }
             }
             Ok(UpdateMsg::Exit) => break,
@@ -187,6 +193,12 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
 }
 
 fn check_update(manually: bool) -> ResultType<()> {
+    // A client with its own profile gets updates only from its management service, never the stock package.
+    if crate::common::has_build_profile() {
+        #[cfg(target_os = "windows")]
+        crate::hbbs_http::managed_update::check_update()?;
+        return Ok(());
+    }
     // On macOS, auto-update is handled by check_update_as_root() in the service process.
     // The shared check_update() path is only used for manual update checks from the GUI.
     #[cfg(target_os = "macos")]
@@ -277,7 +289,12 @@ fn verified_update_path(
 }
 
 #[cfg(target_os = "windows")]
-fn update_new_version(update_msi: bool, version: &str, file_path: &PathBuf, expected_sha256: &str) {
+pub(crate) fn update_new_version(
+    update_msi: bool,
+    version: &str,
+    file_path: &PathBuf,
+    expected_sha256: &str,
+) {
     log::debug!(
         "New version is downloaded, update begin, update msi: {update_msi}, version: {version}, file: {:?}",
         file_path.to_str()
