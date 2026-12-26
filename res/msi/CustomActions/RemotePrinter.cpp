@@ -19,7 +19,7 @@ namespace RemotePrinter
 {
 #define HRESULT_ERR_ELEMENT_NOT_FOUND 0x80070490
 
-    // The driver is signed by the RustDesk vendor, so its files and its name stay as they are.
+    // The driver is signed by its vendor, so its files and its name stay as they are.
     // Windows refuses to remove it while a printer of RustDesk uses it.
     // The driver files and the driver name ship with the app under their stock names
     // and stay fixed for every custom client. Only the printer and its port carry the

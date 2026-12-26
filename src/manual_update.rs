@@ -5,7 +5,6 @@ use hbb_common::{
 use std::{io::Read, path::Path};
 
 const UPDATE_SIDECAR_MAX_BYTES: u64 = 1024 * 1024;
-const PUBLIC_MACOS_BUNDLE_ID: &str = "com.carriez.rustdesk";
 const MACOS_UPDATE_USAGE: &str = "Usage: --update [update.dmg --metadata rustdesk-update.json --signature rustdesk-update.json.sig]";
 const LEGACY_UPDATE_WARNING: &str =
     "legacy offline update: signed metadata not found; release hash was not verified";
@@ -50,7 +49,7 @@ fn expected_update_package_id(
     let bundle_id = bundle_id
         .filter(|value| !value.is_empty())
         .ok_or_else(|| anyhow!("client bundle identifier is missing"))?;
-    if !is_custom_client && bundle_id == PUBLIC_MACOS_BUNDLE_ID {
+    if !is_custom_client && bundle_id == crate::identity::APPLICATION_ID {
         return Ok(crate::update_metadata::PUBLIC_UPDATE_PACKAGE_ID.to_owned());
     }
     Ok(bundle_id)
@@ -187,11 +186,12 @@ mod tests {
     fn resolves_public_and_custom_update_package_identity() {
         assert_eq!(
             "rustdesk",
-            expected_update_package_id(false, Some("com.carriez.rustdesk".to_owned())).unwrap()
+            expected_update_package_id(false, Some("io.github.tugayiltus.proteodesk".to_owned()))
+                .unwrap()
         );
         assert_eq!(
-            "com.example.rustdesk-custom",
-            expected_update_package_id(true, Some("com.example.rustdesk-custom".to_owned()))
+            "com.example.proteodesk-custom",
+            expected_update_package_id(true, Some("com.example.proteodesk-custom".to_owned()))
                 .unwrap()
         );
         assert_eq!(
@@ -200,8 +200,9 @@ mod tests {
                 .unwrap()
         );
         assert_eq!(
-            "com.carriez.rustdesk",
-            expected_update_package_id(true, Some("com.carriez.rustdesk".to_owned())).unwrap()
+            "io.github.tugayiltus.proteodesk",
+            expected_update_package_id(true, Some("io.github.tugayiltus.proteodesk".to_owned()))
+                .unwrap()
         );
         assert!(expected_update_package_id(false, None).is_err());
         assert!(expected_update_package_id(true, None).is_err());

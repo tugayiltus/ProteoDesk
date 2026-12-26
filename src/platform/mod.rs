@@ -266,7 +266,7 @@ mod tests {
             "A-0",
             "1ProteoDesk",
             "_ProteoDesk",
-            "Rust_Desk",
+            "Proteo_Desk",
         ] {
             assert!(validate_install_app_name(app_name).is_ok(), "{app_name}");
         }
