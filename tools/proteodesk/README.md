@@ -8,7 +8,7 @@ A profile is a folder with `profile.json` and, if wanted, `logo.png` and `icon.i
 
 | Field | Needed | Value |
 |---|---|---|
-| `name` | yes | 3 to 32 letters, digits and dashes. Name of the program, the folder and the service |
+| `name` | yes | 3 to 32 letters, digits and dashes, not starting with ProteoDesk or RustDesk. Name of the program, the folder and the service |
 | `server` | yes | Host of the ID server, with a port if needed |
 | `key` | yes | Public key of the server (`id_ed25519.pub`) |
 | `relay` | no | Host of the relay, with a port if needed |
