@@ -5,7 +5,7 @@ import 'package:proteodesk/common.dart';
 
 enum SystemWindowTheme { light, dark }
 
-/// The platform channel for RustDesk.
+/// The platform channel for ProteoDesk.
 class RdPlatformChannel {
   RdPlatformChannel._();
 

@@ -159,7 +159,7 @@ void main() {
 
   test('empty-directory downloads refuse existing local links', () async {
     final temporary =
-        await Directory.systemTemp.createTemp('rustdesk_download_');
+        await Directory.systemTemp.createTemp('proteodesk_download_');
     addTearDown(() => temporary.delete(recursive: true));
     final outside = await Directory('${temporary.path}/outside').create();
     final downloads = await Directory('${temporary.path}/downloads').create();

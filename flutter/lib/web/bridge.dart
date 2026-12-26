@@ -1709,8 +1709,8 @@ class ProteodeskImpl {
   }
 
   bool isCustomClient({dynamic hint}) {
-    // is_custom_client() checks if app name is not "RustDesk"
-    return mainGetAppNameSync(hint: hint) != "RustDesk";
+    // is_custom_client() checks if app name is not "ProteoDesk"
+    return mainGetAppNameSync(hint: hint) != "ProteoDesk";
   }
 
   bool isDisableSettings({dynamic hint}) {
