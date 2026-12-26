@@ -6,6 +6,8 @@ pub use setup::{
     setup::{install_update_printer, uninstall_printer},
 };
 
+// The driver is signed by the RustDesk vendor, so its files and its name stay as they are. Windows
+// refuses to remove it while a printer of RustDesk uses it.
 #[cfg(target_os = "windows")]
 const RD_DRIVER_INF_PATH: &str = "drivers/RustDeskPrinterDriver/RustDeskPrinterDriver.inf";
 

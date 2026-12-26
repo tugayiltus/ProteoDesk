@@ -453,6 +453,11 @@ pub mod amyuni_idd {
     }
 
     pub fn uninstall_driver() -> ResultType<()> {
+        // The driver has one hardware ID for the whole computer, and RustDesk uses the same one.
+        if crate::platform::windows::is_rustdesk_installed() {
+            log::info!("RustDesk is installed, the shared display driver stays");
+            return Ok(());
+        }
         if let Ok(Some(work_dir)) = get_deviceinstaller64_work_dir() {
             if crate::platform::windows::is_x64() {
                 log::info!("Uninstalling driver by deviceinstaller64.exe");

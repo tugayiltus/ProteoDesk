@@ -19,12 +19,14 @@ namespace RemotePrinter
 {
 #define HRESULT_ERR_ELEMENT_NOT_FOUND 0x80070490
 
+    // The driver is signed by the RustDesk vendor, so its files and its name stay as they are.
+    // Windows refuses to remove it while a printer of RustDesk uses it.
     // The driver files and the driver name ship with the app under their stock names
     // and stay fixed for every custom client. Only the printer and its port carry the
     // app name, and that arrives at runtime so one dll serves every custom client.
     LPCWCH RD_DRIVER_INF_PATH = L"drivers\\RustDeskPrinterDriver\\RustDeskPrinterDriver.inf";
     LPCWCH RD_PRINTER_DRIVER_NAME = L"RustDesk v4 Printer Driver";
-    LPCWCH RD_DEFAULT_APP_NAME = L"RustDesk";
+    LPCWCH RD_DEFAULT_APP_NAME = L"ProteoDesk";
     LPCWCH XCV_MONITOR_LOCAL_PORT = L",XcvMonitor Local Port";
 
     static std::wstring printerNameOf(const std::wstring &appName)
@@ -248,7 +250,7 @@ namespace RemotePrinter
 
     BOOL deletePrinterDriver(LPCWSTR name)
     {
-        // If the printer is used after the spooler service is started. E.g., printing a document through RustDesk Printer.
+        // If the printer is used after the spooler service is started. E.g., printing a document through ProteoDesk Printer.
         // `DeletePrinterDriverExW()` may fail with `ERROR_PRINTER_DRIVER_IN_USE`(3001, 0xBB9).
         // We can only ignore this error for now.
         // Though restarting the spooler service is a solution, it's not a good idea to restart the service.
