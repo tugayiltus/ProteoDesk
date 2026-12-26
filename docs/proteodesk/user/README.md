@@ -4,7 +4,7 @@
 |---|---|
 | Audience | People who connect to a remote computer |
 | Status | Baseline, based on the stock RustDesk 1.5.5 client on Linux arm64 |
-| Last verified | 2026-12-22 |
+| Last verified | 2026-12-26 |
 
 You need the client set up by your administrator, the ID of the other computer and its password.
 
@@ -42,7 +42,7 @@ Your address book follows your account. Other accounts cannot see it, and the sa
 - Rename: select the three dots on the entry, then **Rename**.
 - Delete: select the three dots on the entry, then **Delete**, and confirm.
 
-The server does not keep passwords of other computers. You enter them when you connect.
+The server keeps passwords of other computers only if your administrator allows it. Otherwise you enter them when you connect. Everyone who can open an address book can read the passwords saved in it.
 
 ## Use a shared address book
 
@@ -51,13 +51,13 @@ The server does not keep passwords of other computers. You enter them when you c
 
 A pencil below the tags means that you can change entries. An eye means that you can only read them. Changes reach everyone who uses the address book, after a refresh. If an address book is gone, your administrator stopped sharing it with you.
 
-**Set shared password** has no effect: the server does not keep passwords of other computers.
+**Set shared password** works only if your administrator allows saved passwords.
 
 ## See the devices shared with you
 
 Select the last tab above the list, the one with a screen and a phone. It shows your own devices and those your administrator shares with your group. Select a device group or a person on the left to see only their devices. After a change by the administrator, select the refresh button.
 
-You still need the password of the other computer to connect.
+You still need the password of the other computer to connect, unless it is saved in an address book.
 
 ## Problems
 
