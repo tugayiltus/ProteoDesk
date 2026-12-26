@@ -59,3 +59,7 @@ The earlier settings stay as they are. Do not run the earlier program with the s
 `check_mentions.py` fails on every mention of RustDesk that `mentions.txt` does not allow. The list gives a reason for each group of places. A rule that matches nothing any more has to go. New code uses the names of ProteoDesk; add a rule only for a name that has to stay, such as a third-party library, a signed file or a text that two clients exchange.
 
 `windows-side-by-side-test.ps1` installs a ProteoDesk without a profile beside the stock RustDesk and shows that removing one leaves the other unchanged.
+
+## Logo and icons
+
+`render_brand.py` draws all icons, the banners and the preview picture for GitHub from the three files in `res/brand`. Change one of these files and run it, do not edit the written pictures. The letters of the name are outlines of the font Inter (SIL Open Font License 1.1).

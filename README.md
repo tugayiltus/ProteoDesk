@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="res/proteodesk-banner-dark.svg">
+  <img src="res/proteodesk-banner.svg" alt="ProteoDesk" width="360">
+</picture>
+
 # ProteoDesk
 
 A remote desktop client for your own server. An administrator manages the devices from [ProteoDesk Server](https://github.com/tugayiltus/ProteoDesk-Server).

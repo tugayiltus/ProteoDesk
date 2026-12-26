@@ -66,10 +66,11 @@ docs/proteodesk/(client|user)/README\.md  [Ss]tock RustDesk|`rustdesk --[^`]+`|f
 # Formats that are stored or shared, and signed drivers, on the other platforms
 flutter/android/app/src/main/kotlin/io/github/tugayiltus/proteodesk/DocumentStorage\.kt  /@rustdesk/tree/
 res/job\.py  "RustDeskPrinterDriver"
-# Translated pages and store texts, open until L1 (open)
+# Translated pages, open until L1 (open)
 docs/(README|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)-[A-Z]+\.md  .+
+# Picture of the Arabic page, open until L1 (open)
+res/rustdesk-server-pro-ar\.svg  .+
+# Translated store texts, open until L1 (open)
 fastlane/metadata/android/(es-ES|fr-FR|it-IT|nl-NL|pt-BR|zh-CN)/.+  .+
-# Pictures with the old brand, open until ProteoDesk has a logo of its own (open)
-res/(design|logo-header|rustdesk-server-pro-ar)\.svg  .+
 # Old names in the ignore lists and in a project file of the development environment, which no build reads (open)
 (flutter/)?\.gitignore|flutter/android/flutter_hbb_android\.iml  .+
