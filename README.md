@@ -1,3 +1,29 @@
+# ProteoDesk
+
+A remote desktop client for your own server. It is the RustDesk client with some additions, so that an administrator can manage the devices from [ProteoDesk Server](https://github.com/tugayiltus/ProteoDesk-Server).
+
+**There is no release yet.** Everything is built from source and tested on GitHub Actions. Do not use it in production.
+
+## What it does in addition to RustDesk
+
+- Proves its device key to the server, so that another machine cannot answer in its name
+- Takes over client options, a new ID and the order to end a session from the console, and reports the result
+- Reports the start and end of connections, file transfers and refused access. It does not report the screen, typed text or the content of files
+- Can be built for Windows with a [profile](tools/proteodesk/README.md): own name, server, key and settings
+- On Windows, installs updates from its own management service, only with valid signatures
+
+The Windows build is tested on GitHub Actions: installation, upgrade, going back, removal and update. Its packages have no signature. The additions were also tested on Linux arm64. ProteoDesk has not been tested on macOS, Android and iOS.
+
+## Guides
+
+- [Client deployment](docs/proteodesk/client/README.md): for administrators
+- [User guide](docs/proteodesk/user/README.md): for people who connect to a computer
+- [Windows client with a profile](tools/proteodesk/README.md): for builders
+
+ProteoDesk is an independent project and not made or supported by RustDesk. It uses the license of the RustDesk client, see [LICENCE](LICENCE). The text below comes from RustDesk and describes its client.
+
+---
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
@@ -7,8 +33,6 @@
   [<a href="docs/README-UA.md">Українська</a>] | [<a href="docs/README-CS.md">česky</a>] | [<a href="docs/README-ZH.md">中文</a>] | [<a href="docs/README-HU.md">Magyar</a>] | [<a href="docs/README-ES.md">Español</a>] | [<a href="docs/README-FA.md">فارسی</a>] | [<a href="docs/README-FR.md">Français</a>] | [<a href="docs/README-DE.md">Deutsch</a>] | [<a href="docs/README-PL.md">Polski</a>] | [<a href="docs/README-ID.md">Indonesian</a>] | [<a href="docs/README-FI.md">Suomi</a>] | [<a href="docs/README-ML.md">മലയാളം</a>] | [<a href="docs/README-BN.md">বাংলা</a>] | [<a href="docs/README-JP.md">日本語</a>] | [<a href="docs/README-NL.md">Nederlands</a>] | [<a href="docs/README-IT.md">Italiano</a>] | [<a href="docs/README-RU.md">Русский</a>] | [<a href="docs/README-PTPT.md">Português (Portugal)</a>] | [<a href="docs/README-PTBR.md">Português (Brasil)</a>] | [<a href="docs/README-EO.md">Esperanto</a>] | [<a href="docs/README-KR.md">한국어</a>] | [<a href="docs/README-AR.md">العربي</a>] | [<a href="docs/README-VN.md">Tiếng Việt</a>] | [<a href="docs/README-DA.md">Dansk</a>] | [<a href="docs/README-GR.md">Ελληνικά</a>] | [<a href="docs/README-TR.md">Türkçe</a>] | [<a href="docs/README-NO.md">Norsk</a>] | [<a href="docs/README-RO.md">Română</a>] | [<a href="docs/README-KA.md">ქართული</a>]<br>
   <b>We need your help to translate this README, <a href="https://github.com/rustdesk/rustdesk/tree/master/src/lang">RustDesk UI</a> and <a href="https://github.com/rustdesk/doc.rustdesk.com">RustDesk Doc</a> to your native language</b>
 </p>
-
-ProteoDesk guides: [Client deployment](docs/proteodesk/client/README.md) | [User guide](docs/proteodesk/user/README.md)
 
 > [!Caution]
 > **Misuse Disclaimer:** <br>

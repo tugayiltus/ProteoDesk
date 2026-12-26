@@ -28,4 +28,12 @@ python3 tools/proteodesk/test_client_profile.py                             # te
 
 The workflow `proteodesk-windows.yml` builds the profile `test`, makes the packages and tests installation, upgrade, rollback and removal with `windows-package-test.ps1`. The packages have no signature, so Windows shows a warning. The workflow writes checksums, source commits and the signature status to its summary.
 
+## Updates of the Windows client
+
+`proteodesk/update` is a small program that checks the signatures of an update. It is installed next to the client. Set `PROTEODESK_UPDATE_ROOT` to the root of trust, a JSON file, before you build it. Without it, the program refuses every update.
+
+`windows-update-test.ps1` tests an update of an installed client with keys that it makes itself, and `update_service.py` stands in for the management service.
+
+## Go back to an older version
+
 To go back to an older version, remove the installed one and install the older package. The installer refuses to replace a newer version directly. The device keeps its ID.

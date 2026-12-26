@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | Audience | Client administrators |
-| Status | Baseline. ProteoDesk has no client release yet |
-| Tested | Stock RustDesk client 1.5.5 with stock server 1.1.16, Linux arm64 |
-| Not tested | Windows, macOS, Android, iOS and Linux amd64 |
-| Last verified | 2026-12-24 |
+| Status | Built from source. ProteoDesk has no client release yet |
+| Tested | Stock RustDesk client 1.5.5 with stock server 1.1.16, Linux arm64. Packages of the ProteoDesk client on Windows Server 2022 |
+| Not tested | A session with the packaged Windows client, Windows 10 and 11, macOS, Android, iOS and Linux amd64 |
+| Last verified | 2026-12-26 |
 
-This repository starts from the RustDesk client source. Until ProteoDesk has its own packages, use the stock RustDesk 1.5.5 client.
+This repository starts from the RustDesk client source. Until ProteoDesk has its own release, use the stock RustDesk 1.5.5 client.
 
 ## Connect a Linux client to your server
 
@@ -54,7 +54,7 @@ An enrolled entry records the public key that the machine reported. The stock cl
 
 ## Assign a machine
 
-`rustdesk --assign --token <token>` with the options below changes the entry of the machine it runs on. It needs a token with more rights, so prefer the [command line tool](../../../../server/docs/proteodesk/server/README.md#assign-devices-from-a-script) on an administrator's computer.
+`rustdesk --assign --token <token>` with the options below changes the entry of the machine it runs on. It needs a token with more rights, so prefer the [command line tool](https://github.com/tugayiltus/ProteoDesk-Server/blob/proteodesk/develop/docs/proteodesk/server/README.md#assign-devices-from-a-script) on an administrator's computer.
 
 | Option | Sets |
 |---|---|
@@ -67,7 +67,7 @@ Expected result: `Done!`. The other options of the stock client, such as `--stra
 
 ## What a ProteoDesk client does in addition
 
-This was tested with a client built from this repository on Linux arm64, as a verified device. There is no package of it yet, and the stock client does none of this.
+This was tested with a client built from this repository on Linux arm64, as a verified device. The stock client does none of this.
 
 | Order from the console | What the client does |
 |---|---|
@@ -77,7 +77,17 @@ This was tested with a client built from this repository on Linux arm64, as a ve
 
 The client asks for these orders itself. The server needs no open port on the machine. It proves its key for each answer that changes something, so another machine cannot answer in its name.
 
-The client also reports the start and end of connections, the start of file transfers and refused access attempts. It does not report the content of files, the screen or typed text. Tell the people who use the machine about these records if the law where you are requires it. An administrator sets how long they are kept, see the [web guide](../../../../server/docs/proteodesk/web/README.md#read-the-logs).
+The client also reports the start and end of connections, the start of file transfers and refused access attempts. It does not report the content of files, the screen or typed text. Tell the people who use the machine about these records if the law where you are requires it. An administrator sets how long they are kept, see the [web guide](https://github.com/tugayiltus/ProteoDesk-Server/blob/proteodesk/develop/docs/proteodesk/web/README.md#read-the-logs).
+
+## Build and update a Windows client
+
+You can build a Windows client with your own name, server and settings. See [Windows client with a profile](../../../tools/proteodesk/README.md). The build makes an MSI and an exe package. They have no signature, so Windows shows a warning.
+
+A Windows client with a profile asks its management service for updates every 30 minutes, and never RustDesk. It installs a package only when the signatures are valid and the version is newer. It waits while a session is open. Each device follows the update policy of the [console](https://github.com/tugayiltus/ProteoDesk-Server/blob/proteodesk/develop/docs/proteodesk/web/README.md#plan-updates). A client that was built without a root of trust refuses every update.
+
+This was tested with test keys and a stand-in for the management service. No real release or signing key exists yet.
+
+To go back, remove the client and install the older package. The device keeps its ID.
 
 ## Problems
 
@@ -92,8 +102,8 @@ The client also reports the start and end of connections, the start of file tran
 
 ## Not available yet
 
-Centralized update management is planned. There is no ProteoDesk update source yet, and the stock client checks RustDesk for its own updates.
+There is no ProteoDesk release to download. The stock client checks RustDesk for its own updates.
 
-ProteoDesk packages, operating system permissions, managed deployment, update and removal have no tested procedure.
+Signed packages, packages for macOS and Linux, operating system permissions and distribution to many machines have no tested procedure.
 
 To use the client, see the [user guide](../user/README.md).
