@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Mutation test: take ten guards of the ID change, the disconnect and the update download out of the client at once.
-# Each belongs to one test, and exactly these ten tests must fail.
+# Mutation test: take eleven guards of the ID change, the disconnect and the update download out of the client at once.
+# Each belongs to one test, and exactly these eleven tests must fail.
 # The source is put back at the end. Do not edit it while this runs.
 # Needs the build prerequisites of .github/workflows/proteodesk-guards.yml. LOG_DIR names a folder that keeps the log.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 sources=(src/hbbs_http/device_requests.rs src/server/connection.rs src/hbbs_http/managed_update.rs)
 expected="a_connection_is_known_by_its_number_and_reference a_failed_report_keeps_the_old_id \
+a_file_that_the_service_does_not_have_ends_the_try \
 a_lost_registration_is_sent_again a_package_that_does_not_fit_the_list_is_not_kept_for_the_check \
 a_session_is_reported_only_after_it_has_ended \
 a_session_that_does_not_end_is_an_error all_files_of_an_offer_are_downloaded_once \
@@ -40,6 +41,8 @@ for path, guard, removed in (
     (update, "is_ok_and(|file| file.len() == length)", "is_ok()"),
     # a_package_that_does_not_fit_the_list_is_not_kept_for_the_check
     (update, "if received > length {", "if false {"),
+    # a_file_that_the_service_does_not_have_ends_the_try
+    (update, "let content = self.metadata(name).await?;", "let content = match self.metadata(name).await? { None => self.metadata(name).await?, found => found };"),
     # an_offer_with_a_path_as_a_name_is_refused
     (update, "!is_file_name(&offer.version) || !is_file_name(&offer.file)", "!is_file_name(&offer.version)"),
     # the_next_start_reports_how_the_installation_ended
@@ -65,4 +68,4 @@ if [ "$failed" != "$expected" ]; then
   echo "The failed tests are not exactly the expected ones" >&2
   exit 1
 fi
-echo "All ten guards were caught"
+echo "All eleven guards were caught"

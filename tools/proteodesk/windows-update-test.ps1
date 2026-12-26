@@ -1,11 +1,15 @@
 # Tests the check of updates on Windows with a real package: a signed one is taken, a changed one is refused.
-# Then an installed client takes the signed package from a stand-in of the management service and installs it by itself.
+# Then an installed client takes signed packages from a stand-in of the management service and installs them by itself:
+# first one that still has the old program, which the client must report as failed, then one with a really newer program.
 # The keys are made here and thrown away. Run it only on a test computer, as administrator: it installs programs and,
 # until it ends, trusts a certificate of its own.
 param(
     [Parameter(Mandatory)] [string] $Name,
     [Parameter(Mandatory)] [string] $Msi,
+    # Has a higher version, but the program of the first package.
     [Parameter(Mandatory)] [string] $NewerMsi,
+    # Has a higher version than both, and the program of that version.
+    [Parameter(Mandatory)] [string] $NextMsi,
     [Parameter(Mandatory)] [string] $RustVersion,
     [Parameter(Mandatory)] [string] $Logs
 )
@@ -18,7 +22,11 @@ $refused = 2
 $hostName = 'desk.example.com' # From the test profile.
 $hostsFile = "$env:windir\System32\drivers\etc\hosts"
 $installedFolder = "$env:ProgramFiles\$Name"
-$requests = "$Logs\update-requests.log"
+# The stock client asks these for updates. During the test their names lead to the stand-in.
+$outsideHosts = 'api.rustdesk.com', 'github.com'
+# After an answer without an update, a client that asks somewhere else does it at once.
+$quietSeconds = 15
+$requests = $null
 $certificate = $null
 $service = $null
 
@@ -37,7 +45,7 @@ function Get-VersionOf([string] $package) { [regex]::Match((Split-Path $package 
 # Each device has its own folder for the accepted metadata.
 function Invoke-Check([string] $device) {
     $request = @{
-        incoming = "$folder\incoming"; state = "$folder\$device"; version = (Get-VersionOf $NewerMsi)
+        incoming = "$folder\incoming-1"; state = "$folder\$device"; version = (Get-VersionOf $NewerMsi)
         installed = (Get-VersionOf $Msi); platform = 'windows'; architecture = 'x86_64'; kind = 'msi'
     }
     $answer = $request | ConvertTo-Json | & "$folder\target\release\proteodesk-update.exe"
@@ -81,10 +89,87 @@ function Edit-Trust([string] $change, $authority) {
     $store.Close()
 }
 
-function Get-Request([string] $purpose) {
-    if (Test-Path $requests) {
-        Get-Content $requests | ConvertFrom-Json | Where-Object purpose -eq $purpose | ForEach-Object body
+function Get-Request([string] $purpose, [switch] $AfterReport) {
+    if (-not (Test-Path $requests)) { return }
+    $all = @(Get-Content $requests | ConvertFrom-Json)
+    if ($AfterReport) { $all = @($all | Select-Object -Skip ([array]::IndexOf(@($all.purpose), 'update-result') + 1)) }
+    $all | Where-Object purpose -eq $purpose | ForEach-Object body
+}
+
+# Signs one package as a release. The metadata of each release needs a higher number than the one before.
+function Publish-Release([string] $package, [int] $number) {
+    $files = "$folder\files-$number"
+    New-Item -ItemType Directory $files | Out-Null
+    Copy-Item $package $files
+    @{
+        format = 1; product = 'proteodesk'; version = (Get-VersionOf $package); channel = 'stable'
+        updates_from = (Get-VersionOf $Msi)
+        packages = @(@{ platform = 'windows'; architecture = 'x86_64'; kind = 'msi'; file = (Split-Path $package -Leaf) })
+    } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM "$files\release-$(Get-VersionOf $package).json"
+    Invoke-Publisher sign "$folder\keys" $files "$folder\incoming-$number" $number
+}
+
+# Starts the stand-in with one release and then the client, which asks soon after its start and later only every 30 minutes.
+function Start-Case([string] $case, [string] $updates, [string] $package, [int] $number) {
+    Stop-Service $Name -Force
+    Get-Process $Name -ErrorAction SilentlyContinue | Stop-Process -Force
+    # The packages have a check without a root of trust, which refuses everything.
+    Copy-Item "$folder\target\release\proteodesk-update.exe" $installedFolder -Force
+    if ($script:service) {
+        Stop-Process $script:service -Force
+        $script:service.WaitForExit()
     }
+    $script:requests = "$Logs\update-requests-$number-$updates.log"
+    $arguments = @(
+        "`"$PSScriptRoot\update_service.py`"", '--files', "`"$folder\incoming-$number`"", '--log', "`"$requests`""
+        '--certificate', "`"$folder\service.pem`"", '--key', "`"$folder\service.key`"", '--updates', $updates
+        '--version', (Get-VersionOf $package), '--package', (Split-Path $package -Leaf)
+    )
+    $script:service = Start-Process python -ArgumentList $arguments -PassThru -NoNewWindow
+    Check "${case}: the stand-in answers" {
+        if ($script:service.HasExited) { throw 'FAIL the stand-in of the management service ended' }
+        Test-NetConnection $hostName -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
+    } 60
+    Start-Service $Name
+    Check "${case}: the client asks" { Get-Request 'update-check' } 180
+}
+
+function Get-ProgramVersion { (& "$installedFolder\$Name.exe" --version | Out-String).Trim() }
+
+# Offers a package to the installed client and waits until it is installed and the client reported how that ended.
+function Test-Update([string] $case, [string] $package, [int] $number, [string] $program, [string] $expected) {
+    $before = Get-ProgramVersion
+    Start-Case $case 'available' $package $number
+    $machine = @(Get-Request 'update-check')[0]
+    Check "${case}: it names its version and package" {
+        "$($machine.version) $($machine.platform) $($machine.architecture) $($machine.kind)" -eq "$before windows x86_64 msi"
+    }
+    # Windows shows the version of a package with four parts, the name of the file has three.
+    Check "${case}: the newer package is installed" { (Get-Version) -eq "$(Get-VersionOf $package).0" } 600
+    Check "${case}: the service runs" {
+        Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running'
+    } 120
+    Check "${case}: the client reports the end" { Get-Request 'update-result' } 300
+    $result = @(Get-Request 'update-result')[0]
+    Write-Host "REPORT ${case}: $($result | ConvertTo-Json -Compress)"
+    $report = 'version', 'result', 'reason' | Where-Object { $result.PSObject.Properties[$_] } | ForEach-Object { $result.$_ }
+    Check "${case}: the report is '$expected'" { "$report" -eq $expected }
+    Check "${case}: the installed program has version $program" { (Get-ProgramVersion) -eq $program }
+    Check "${case}: the client asks again with version $program" {
+        $again = @(Get-Request 'update-check' -AfterReport)
+        $again.Count -gt 0 -and $again[0].version -eq $program
+    } 60
+    Start-Sleep -Seconds $quietSeconds
+    Check "${case}: the package was downloaded once" {
+        @(Get-Request 'update-file' | Where-Object { $_.part -eq 'targets' -and $_.name -like '*.msi' }).Count -eq 1
+    }
+    Check "${case}: one report was sent" { @(Get-Request 'update-result').Count -eq 1 }
+}
+
+# The names of all servers that were asked, also when the connection failed after that.
+function Get-AskedServer {
+    Get-Content "$Logs\update-requests-*.log" | ConvertFrom-Json | Where-Object purpose -eq 'server-name' |
+        ForEach-Object { "$($_.body.name)" } | Sort-Object -Unique
 }
 
 try {
@@ -93,14 +178,8 @@ try {
     $env:PROTEODESK_UPDATE_ROOT = "$folder\keys\1.root.json"
     Invoke-Cargo build --bin proteodesk-update
 
-    New-Item -ItemType Directory "$folder\files" | Out-Null
-    Copy-Item $NewerMsi "$folder\files"
-    @{
-        format = 1; product = 'proteodesk'; version = (Get-VersionOf $NewerMsi); channel = 'stable'
-        updates_from = (Get-VersionOf $Msi)
-        packages = @(@{ platform = 'windows'; architecture = 'x86_64'; kind = 'msi'; file = (Split-Path $NewerMsi -Leaf) })
-    } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM "$folder\files\release-$(Get-VersionOf $NewerMsi).json"
-    Invoke-Publisher sign "$folder\keys" "$folder\files" "$folder\incoming"
+    Publish-Release $NewerMsi 1
+    Publish-Release $NextMsi 2
 
     $taken = Invoke-Check 'first'
     Check 'update: the signed package is taken' { $taken.Code -eq 0 }
@@ -109,7 +188,7 @@ try {
     Check 'update: the checked file is the package' { (Get-FileHash $checked.file).Hash -eq $hash }
     Check 'update: the answer has the checksum of the package' { $checked.sha256 -eq $hash }
 
-    $downloaded = @(Get-ChildItem "$folder\incoming\targets" -Filter '*.msi')
+    $downloaded = @(Get-ChildItem "$folder\incoming-1\targets" -Filter '*.msi')
     Check 'update: one package was downloaded' { $downloaded.Count -eq 1 }
     Add-Content $downloaded[0] 'changed'
     $changed = Invoke-Check 'second'
@@ -117,45 +196,29 @@ try {
     Copy-Item $NewerMsi $downloaded[0] -Force
 
     $hosts = Get-Content $hostsFile -Raw
-    Add-Content $hostsFile "`r`n127.0.0.1 $hostName"
+    Add-Content $hostsFile "`r`n127.0.0.1 $hostName $outsideHosts"
     $certificate = New-Certificate
     Edit-Trust 'add' $certificate
     Check 'automatic update: install the older package' { (Invoke-Msi '/i' $Msi 'update-install') -eq 0 }
-    # The packages have a check without a root of trust, which refuses everything.
-    Stop-Service $Name -Force
-    Get-Process $Name -ErrorAction SilentlyContinue | Stop-Process -Force
-    Copy-Item "$folder\target\release\proteodesk-update.exe" $installedFolder -Force
-    $arguments = @(
-        "`"$PSScriptRoot\update_service.py`"", '--files', "`"$folder\incoming`"", '--log', "`"$requests`""
-        '--certificate', "`"$folder\service.pem`"", '--key', "`"$folder\service.key`""
-        '--version', (Get-VersionOf $NewerMsi), '--package', (Split-Path $NewerMsi -Leaf)
-    )
-    $service = Start-Process python -ArgumentList $arguments -PassThru -NoNewWindow
-    Check 'automatic update: the stand-in answers' {
-        if ($service.HasExited) { throw 'FAIL the stand-in of the management service ended' }
-        Test-NetConnection $hostName -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
-    } 60
-    Start-Service $Name
 
-    Check 'automatic update: the client asks' { Get-Request 'update-check' } 180
-    $machine = @(Get-Request 'update-check')[0]
-    Check 'automatic update: it names its version and package' {
-        "$($machine.version) $($machine.platform) $($machine.architecture) $($machine.kind)" -eq
-            "$(Get-VersionOf $Msi) windows x86_64 msi"
+    $old = Get-VersionOf $Msi
+    $newer = Get-VersionOf $NewerMsi
+    $next = Get-VersionOf $NextMsi
+    Test-Update 'update with the old program' $NewerMsi 1 $old "$newer failed The installation ended with version $old"
+    Test-Update 'update with a newer program' $NextMsi 2 $next "$next installed"
+
+    Start-Case 'updates switched off' 'disabled' $NextMsi 2
+    Start-Sleep -Seconds $quietSeconds
+    Check 'updates switched off: the client downloads nothing' { -not (Get-Request 'update-file') }
+    Check 'updates: the client asked only its management service' { "$(Get-AskedServer)" -eq $hostName }
+    # The check above says something only when the stand-in sees such a question.
+    foreach ($outside in $outsideHosts) {
+        & curl.exe --silent --output NUL --max-time 10 "https://$outside/"
+        # Only the name matters: the stand-in has no certificate for it.
+        $global:LASTEXITCODE = 0
+        Check "updates: a question to $outside would be seen" { (Get-AskedServer) -contains $outside } 10
     }
-    # Windows shows the version of a package with four parts, the name of the file has three.
-    Check 'automatic update: the newer package is installed' { (Get-Version) -eq "$(Get-VersionOf $NewerMsi).0" } 600
-    Check 'automatic update: the service runs' {
-        Get-Service $Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running'
-    } 120
-    Check 'automatic update: the client reports the end' { Get-Request 'update-result' } 300
-    # Both packages have the same program, so it cannot find the version of the newer one in itself.
-    $result = @(Get-Request 'update-result')[0]
-    Check 'automatic update: the report has the version that runs' {
-        "$($result.version) $($result.result) $($result.reason)" -eq
-            "$(Get-VersionOf $NewerMsi) failed The installation ended with version $(Get-VersionOf $Msi)"
-    }
-    Check 'automatic update: remove the package' { (Invoke-Msi '/x' $NewerMsi 'update-remove') -eq 0 }
+    Check 'automatic update: remove the package' { (Invoke-Msi '/x' $NextMsi 'update-remove') -eq 0 }
     Write-Host 'ALL PASSED'
 } finally {
     if ($service -and -not $service.HasExited) { Stop-Process $service -Force }

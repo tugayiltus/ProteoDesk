@@ -1,7 +1,8 @@
 """Stand-in of the management service for the update test on Windows.
 
 It offers one signed release, writes down what the client sends and does not check the proof of the device:
-the tests of the management service do that.
+the tests of the management service do that. It also writes down the server name of every connection, so that the test
+can send the names of other services here and see whether somebody asks them.
 """
 
 import argparse
@@ -10,6 +11,7 @@ import json
 import pathlib
 import shutil
 import ssl
+import threading
 from typing import Any
 
 PORT = 443
@@ -21,9 +23,15 @@ class Service(http.server.ThreadingHTTPServer):
         super().__init__(("127.0.0.1", PORT), Handler)
         self.options = options
         self.has_result = False
+        self.log_lock = threading.Lock()
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(options.certificate, options.key)
+        context.sni_callback = lambda _socket, name, _context: self.record("server-name", {"name": name})
         self.socket = context.wrap_socket(self.socket, server_side=True)
+
+    def record(self, purpose: str, body: dict[str, Any]) -> None:
+        with self.log_lock, self.options.log.open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"purpose": purpose, "body": body}) + "\n")
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -43,10 +51,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def update(self, purpose: str, body: dict[str, Any]) -> None:
         options = self.server.options
-        with options.log.open("a", encoding="utf-8") as log:
-            log.write(json.dumps({"purpose": purpose, "body": body}) + "\n")
+        self.server.record(purpose, body)
         if purpose == "update-check":
-            offer = {"updates": "available", "version": options.version, "file": options.package}
+            offer = {"updates": options.updates, "version": options.version, "file": options.package}
             self.answer({"updates": "none"} if self.server.has_result else offer)
         elif purpose == "update-file":
             self.send_file(body)
@@ -82,6 +89,7 @@ def main() -> None:
         parser.add_argument(f"--{name}", type=pathlib.Path, required=True)
     for name in ("version", "package"):
         parser.add_argument(f"--{name}", required=True)
+    parser.add_argument("--updates", choices=("available", "disabled"), required=True)
     Service(parser.parse_args()).serve_forever()
 
 
