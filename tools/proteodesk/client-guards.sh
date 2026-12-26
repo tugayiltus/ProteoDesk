@@ -55,7 +55,7 @@ for path, guard, removed in (
         sys.exit(f"stale: {guard}")
     open(path, "w", encoding="utf-8").write(text.replace(guard, removed))
 PY
-if cargo test --locked --lib -- device_requests managed_update sync a_connection_is_known 2>&1 | tee "$log"; then
+if cargo test --locked --lib -- device_requests managed_update sync a_connection_is_known without_a_server 2>&1 | tee "$log"; then
   echo "SURVIVED: every test passed" >&2
   exit 1
 fi
