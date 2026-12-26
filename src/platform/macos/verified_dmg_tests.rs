@@ -165,8 +165,10 @@ fn verified_dmg_rejects_in_place_mutation() {
 
 #[test]
 fn verified_dmg_rejects_sha256_mismatch() {
-    let file_path =
-        std::env::temp_dir().join(format!("proteodesk-verified-dmg-test-{}", std::process::id()));
+    let file_path = std::env::temp_dir().join(format!(
+        "proteodesk-verified-dmg-test-{}",
+        std::process::id()
+    ));
     std::fs::write(&file_path, b"proteodesk").unwrap();
     let result = copy_and_verify_dmg_file(
         &file_path.to_string_lossy(),

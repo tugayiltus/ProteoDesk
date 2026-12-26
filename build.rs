@@ -3,7 +3,10 @@ fn build_windows() {
     let file = "src/platform/windows.cc";
     let mut build = cc::Build::new();
     if !cfg!(feature = "flutter") {
-        build.cpp(true).std("c++17").define("PROTEODESK_SCITER", None);
+        build
+            .cpp(true)
+            .std("c++17")
+            .define("PROTEODESK_SCITER", None);
         println!("cargo:rerun-if-changed=flutter/windows/runner/service_control.h");
     }
     build.file(file).compile("windows");

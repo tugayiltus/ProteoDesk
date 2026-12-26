@@ -496,7 +496,7 @@ impl<T: InvokeUiCM> IpcTaskRunner<T> {
 
         // for tmp use, without real conn id
         let mut write_jobs: Vec<fs::TransferJob> = Vec::new();
-        let mut file_timer = crate::rustdesk_interval(time::interval(MILLI5));
+        let mut file_timer = crate::proteodesk_interval(time::interval(MILLI5));
         let mut last_progress = Instant::now();
 
         #[cfg(target_os = "windows")]
@@ -628,7 +628,7 @@ impl<T: InvokeUiCM> IpcTaskRunner<T> {
                                         handle_fs(fs, &mut write_jobs, &mut self.read_jobs, &self.tx, Some(&tx_log), self.conn_id).await;
                                     }
                                     if !self.pipelined && !self.read_jobs.is_empty() {
-                                        file_timer = crate::rustdesk_interval(time::interval(MILLI5));
+                                        file_timer = crate::proteodesk_interval(time::interval(MILLI5));
                                     }
                                     let log = fs::serialize_transfer_jobs(&write_jobs);
                                     self.cm.ui_handler.file_transfer_log("transfer", &log);
@@ -1967,7 +1967,7 @@ mod tests {
         let rt = Runtime::new().unwrap();
         rt.block_on(async {
             let (tx, mut rx) = unbounded_channel();
-            let dir = std::env::temp_dir().join("rustdesk_read_all_test");
+            let dir = std::env::temp_dir().join("proteodesk_read_all_test");
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             fs::write(dir.join("test.txt"), b"hello").unwrap();
@@ -1993,7 +1993,7 @@ mod tests {
         let rt = Runtime::new().unwrap();
         rt.block_on(async {
             let (tx, mut rx) = unbounded_channel();
-            let dir = std::env::temp_dir().join("rustdesk_read_dir_test");
+            let dir = std::env::temp_dir().join("proteodesk_read_dir_test");
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
 
@@ -2007,7 +2007,7 @@ mod tests {
                         .file_response()
                         .dir()
                         .path
-                        .contains("rustdesk_read_dir_test"));
+                        .contains("proteodesk_read_dir_test"));
                 }
                 _ => panic!("unexpected data"),
             }

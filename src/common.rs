@@ -2440,10 +2440,10 @@ impl ThrottledInterval {
     }
 }
 
-pub type RustDeskInterval = ThrottledInterval;
+pub type ProteoDeskInterval = ThrottledInterval;
 
 #[inline]
-pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
+pub fn proteodesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
@@ -3206,10 +3206,10 @@ mod tests {
     // The clock is paused, so a stalled runner cannot make two ticks look close together.
     #[allow(non_snake_case)]
     #[tokio::test(start_paused = true)]
-    async fn test_RustDesk_interval_sleep() {
+    async fn test_ProteoDesk_interval_sleep() {
         let base_intervals = [interval_maker, interval_at_maker];
         for (i, maker) in base_intervals.into_iter().enumerate() {
-            let mut timer = rustdesk_interval(maker());
+            let mut timer = proteodesk_interval(maker());
             let mut times = Vec::new();
             sleep(Duration::from_secs(3)).await;
             loop {

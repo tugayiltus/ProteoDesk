@@ -275,7 +275,8 @@ pub(super) mod tests {
     #[test]
     fn staged_files_protect_contents_and_remove_unverified_data() {
         const HASH: &str = "74467bf6d109b2b1c9df38cd09780a6753d44dbe40312340b4b985e89e659960";
-        let root = std::env::temp_dir().join(format!("proteodesk-staging-{}", uuid::Uuid::new_v4()));
+        let root =
+            std::env::temp_dir().join(format!("proteodesk-staging-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root).unwrap();
         let path = root.join("input.tmp");
         let file =
