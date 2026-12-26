@@ -235,6 +235,21 @@ jobs:
           )
           $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
+      # Two runs of one commit show with these lists which files are the same in each build.
+      - name: List the checksums of all files
+        run: |
+          set -euo pipefail
+          { find rustdesk -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
+            while read -r file; do echo "$(sha256sum < "$file" | cut -d ' ' -f 1)  ${file#"$(cygpath "$RUNNER_TEMP")/"}"; done > "$RUNNER_TEMP/checksums.txt"
+          test -s "$RUNNER_TEMP/checksums.txt"
+
+      - name: Keep the checksums
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-package-checksums
+          path: ${{ runner.temp }}/checksums.txt
+          retention-days: 30
+
       - name: Test installation, upgrade, rollback and removal
         shell: pwsh
         run: |
