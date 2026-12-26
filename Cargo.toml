@@ -1,15 +1,15 @@
 [package]
-name = "rustdesk"
+name = "proteodesk"
 version = "1.5.5"
-authors = ["rustdesk <info@rustdesk.com>"]
+authors = ["Tugay İLTUŞ", "The RustDesk Authors"]
 edition = "2021"
 build= "build.rs"
-description = "RustDesk Remote Desktop"
-default-run = "rustdesk"
+description = "ProteoDesk Remote Desktop"
+default-run = "proteodesk"
 rust-version = "1.75"
 
 [lib]
-name = "librustdesk"
+name = "libproteodesk"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [[bin]]
@@ -209,7 +209,7 @@ xkbcommon-dl = { version = "0.4", features = ["x11"] }
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 # Cargo.lock holds openssl at 0.10.78 / openssl-sys 0.9.114, the last releases that build on
 # Rust 1.75 (0.10.79+ needs 1.80). RUSTSEC-2026-0474, -0476 and -0477, fixed only in 0.10.79+,
-# do not apply: only native-tls uses this crate, and neither it nor RustDesk calls
+# do not apply: only native-tls uses this crate, and neither it nor ProteoDesk calls
 # X509Ref::ocsp_responders or an AES key-wrap-with-padding cipher.
 openssl = { version = "0.10", features = ["vendored"] }
 
@@ -264,9 +264,9 @@ webrtc-sctp = { git = "https://github.com/rustdesk-org/webrtc", rev = "e4e17990e
 
 [package.metadata.winres]
 LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
-ProductName = "RustDesk"
-FileDescription = "RustDesk Remote Desktop"
-OriginalFilename = "rustdesk.exe"
+ProductName = "ProteoDesk"
+FileDescription = "ProteoDesk Remote Desktop"
+OriginalFilename = "proteodesk.exe"
 
 [target.'cfg(target_os="windows")'.build-dependencies]
 winres = "0.1"
@@ -283,8 +283,8 @@ docopt = "1.1"
 tokio = { version = "1.44", features = ["test-util"] }
 
 [package.metadata.bundle]
-name = "RustDesk"
-identifier = "com.carriez.rustdesk"
+name = "ProteoDesk"
+identifier = "io.github.tugayiltus.proteodesk"
 icon = ["res/32x32.png", "res/128x128.png", "res/128x128@2x.png"]
 osx_minimum_system_version = "10.14"
 # View Camera needs NSCameraUsageDescription or macOS kills the process at the

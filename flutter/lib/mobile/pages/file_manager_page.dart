@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_breadcrumb/flutter_breadcrumb.dart';
-import 'package:flutter_hbb/models/file_model.dart';
+import 'package:proteodesk/models/file_model.dart';
 import 'package:get/get.dart';
 import 'package:toggle_switch/toggle_switch.dart';
 
@@ -358,7 +358,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                             Icon(Icons.storage_outlined,
                                 color: Theme.of(context).iconTheme.color),
                             SizedBox(width: 5),
-                            Text(translate('RustDesk storage')),
+                            Text(translate('ProteoDesk storage')),
                           ],
                         ),
                       ),

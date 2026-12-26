@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common/hbbs/hbbs.dart';
-import 'package:flutter_hbb/common/widgets/login.dart';
-import 'package:flutter_hbb/common/widgets/peers_view.dart';
-import 'package:flutter_hbb/common/widgets/resizable_side_panel.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/models/state_model.dart';
+import 'package:proteodesk/common/hbbs/hbbs.dart';
+import 'package:proteodesk/common/widgets/login.dart';
+import 'package:proteodesk/common/widgets/peers_view.dart';
+import 'package:proteodesk/common/widgets/resizable_side_panel.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/models/state_model.dart';
 import 'package:get/get.dart';
 
 import '../../common.dart';

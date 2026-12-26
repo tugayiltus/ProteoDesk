@@ -705,7 +705,7 @@ pub fn run_all() -> Vec<(Summary, Vec<Report>)> {
 
 fn write_traces(results: &[(Summary, Vec<Report>)]) {
     use std::fmt::Write;
-    if let Ok(path) = std::env::var("RUSTDESK_QOS_SIM_CSV") {
+    if let Ok(path) = std::env::var("PROTEODESK_QOS_SIM_CSV") {
         let mut csv = String::from("scenario,seed,time_ms,target_fps,queue_ms,ratio\n");
         for (_, reports) in results {
             for report in reports {
@@ -730,7 +730,7 @@ fn sim_scenarios() {
     for (summary, _) in &results {
         println!("{}", summary.row());
     }
-    if std::env::var("RUSTDESK_QOS_SIM_VERBOSE").is_ok() {
+    if std::env::var("PROTEODESK_QOS_SIM_VERBOSE").is_ok() {
         for (_, reports) in &results {
             for r in reports {
                 println!(
@@ -891,10 +891,10 @@ pub fn replay(text: &str) -> Vec<(u64, i32, u64, u32)> {
     trace
 }
 
-/// Replays the log named by `RUSTDESK_QOS_TRACE` and prints the result.
+/// Replays the log named by `PROTEODESK_QOS_TRACE` and prints the result.
 #[test]
 fn replay_recorded_trace() {
-    let Ok(path) = std::env::var("RUSTDESK_QOS_TRACE") else {
+    let Ok(path) = std::env::var("PROTEODESK_QOS_TRACE") else {
         return;
     };
     let trace = replay(&std::fs::read_to_string(&path).unwrap());

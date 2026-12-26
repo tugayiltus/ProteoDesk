@@ -4,18 +4,18 @@ import 'dart:ui' as ui;
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/common/shared_state.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/models/input_model.dart';
-import 'package:flutter_hbb/models/state_model.dart';
-import 'package:flutter_hbb/desktop/pages/remote_page.dart';
-import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
-import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
-import 'package:flutter_hbb/desktop/widgets/material_mod_popup_menu.dart'
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/common/shared_state.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/models/input_model.dart';
+import 'package:proteodesk/models/state_model.dart';
+import 'package:proteodesk/desktop/pages/remote_page.dart';
+import 'package:proteodesk/desktop/widgets/remote_toolbar.dart';
+import 'package:proteodesk/desktop/widgets/tabbar_widget.dart';
+import 'package:proteodesk/desktop/widgets/material_mod_popup_menu.dart'
     as mod_menu;
-import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
-import 'package:flutter_hbb/utils/multi_window_manager.dart';
+import 'package:proteodesk/desktop/widgets/popup_menu.dart';
+import 'package:proteodesk/utils/multi_window_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -108,7 +108,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
       _update_remote_count();
     }
     tabController.onRemoved = (_, id) => onRemoveId(id);
-    rustDeskWinManager.setMethodHandler(_remoteMethodHandler);
+    proteoDeskWinManager.setMethodHandler(_remoteMethodHandler);
   }
 
   @override

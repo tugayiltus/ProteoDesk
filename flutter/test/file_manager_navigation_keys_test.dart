@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/desktop/pages/file_manager_page.dart';
-import 'package:flutter_hbb/desktop/widgets/list_search_action_listener.dart';
-import 'package:flutter_hbb/models/file_model.dart';
+import 'package:proteodesk/desktop/pages/file_manager_page.dart';
+import 'package:proteodesk/desktop/widgets/list_search_action_listener.dart';
+import 'package:proteodesk/models/file_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<Entry> _entries(int count) => [

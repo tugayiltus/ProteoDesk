@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
-import 'package:flutter_hbb/models/state_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/desktop/widgets/tabbar_widget.dart';
+import 'package:proteodesk/models/state_model.dart';
 import 'package:flutter_test/flutter_test.dart' hide isLinux;
 import 'package:window_manager/window_manager.dart';
 

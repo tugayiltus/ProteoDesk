@@ -5,20 +5,20 @@ import 'package:dash_chat_2/dash_chat_2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_hbb/common.dart' show SessionID;
-import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/shortcut_constants.dart';
-import 'package:flutter_hbb/common/widgets/toolbar.dart';
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/models/chat_model.dart';
-import 'package:flutter_hbb/models/input_model.dart';
-import 'package:flutter_hbb/models/local_flutter_shortcuts.dart';
-import 'package:flutter_hbb/models/model.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/models/shortcut_model.dart';
+import 'package:proteodesk/common.dart' show SessionID;
+import 'package:proteodesk/common/widgets/keyboard_shortcuts/shortcut_constants.dart';
+import 'package:proteodesk/common/widgets/toolbar.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/models/chat_model.dart';
+import 'package:proteodesk/models/input_model.dart';
+import 'package:proteodesk/models/local_flutter_shortcuts.dart';
+import 'package:proteodesk/models/model.dart';
+import 'package:proteodesk/models/platform_model.dart';
+import 'package:proteodesk/models/shortcut_model.dart';
 import 'package:uuid/uuid.dart';
 
-class _ChatBinding extends Fake implements RustdeskImpl {
+class _ChatBinding extends Fake implements ProteodeskImpl {
   final sent = <(SessionID, String)>[];
   final cmSent = <(int, String)>[];
 

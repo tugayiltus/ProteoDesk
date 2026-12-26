@@ -91,7 +91,7 @@ class ShortcutModel {
   /// The matcher has already consumed the chord. With no handler the action
   /// is unavailable in this session (e.g. screenshot on a peer without
   /// support), and the chord is a deliberate no-op: a bound chord always
-  /// belongs to RustDesk and is never forwarded to the remote.
+  /// belongs to ProteoDesk and is never forwarded to the remote.
   void onTriggered(String actionId) {
     if (parent.target?.closed != false) return;
     final option = _toolbarOptionForShortcut[actionId];

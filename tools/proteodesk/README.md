@@ -8,7 +8,7 @@ A profile is a folder with `profile.json` and, if wanted, `logo.png` and `icon.i
 
 | Field | Needed | Value |
 |---|---|---|
-| `name` | yes | 3 to 32 letters, digits and dashes. Name of the program, the folder and the service |
+| `name` | yes | 3 to 32 letters, digits and dashes, not starting with ProteoDesk or RustDesk. Name of the program, the folder and the service |
 | `server` | yes | Host of the ID server, with a port if needed |
 | `key` | yes | Public key of the server (`id_ed25519.pub`) |
 | `relay` | no | Host of the relay, with a port if needed |
@@ -37,6 +37,28 @@ The workflow `proteodesk-windows.yml` builds the profile `test`, makes the packa
 ## Go back to an older version
 
 To go back to an older version, remove the installed one and install the older package. The installer refuses to replace a newer version directly. The device keeps its ID.
+
+## Take over the identity of an earlier installation
+
+ProteoDesk never reads the settings of RustDesk by itself. One command copies the identity and the settings of the same account on the same computer:
+
+```
+proteodesk --take-over-settings [NAME] [--replace]
+```
+
+- `NAME` is the name of the earlier program. Without it, it is `RustDesk`.
+- Close ProteoDesk and stop its service first. The command refuses to run beside it.
+- With `--replace`, an identity that ProteoDesk already has is moved to a folder `before-takeover-...`. Without it, the command stops.
+- On Windows, the installed service has its own settings. Add `--service` in a console of an administrator for them.
+- On Linux and macOS, run it as the account that has the settings, for the service as root (`sudo -H`).
+
+The earlier settings stay as they are. Do not run the earlier program with the same ID after this: remove it or give it a new ID.
+
+## Names of the original product
+
+`check_mentions.py` fails on every mention of RustDesk that `mentions.txt` does not allow. The list gives a reason for each group of places. A rule that matches nothing any more has to go. New code uses the names of ProteoDesk; add a rule only for a name that has to stay, such as a third-party library, a signed file or a text that two clients exchange.
+
+`windows-side-by-side-test.ps1` installs a ProteoDesk without a profile beside the stock RustDesk and shows that removing one leaves the other unchanged.
 
 ## Logo and icons
 

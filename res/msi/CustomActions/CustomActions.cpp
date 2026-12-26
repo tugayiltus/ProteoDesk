@@ -206,7 +206,7 @@ UINT __stdcall RemoveRuntimeGeneratedFiles(
     }
 
     WcaLog(LOGMSG_STANDARD, "Removing runtime-generated files from install folder: %ls", installFolder);
-    DeleteRuntimeGeneratedFile(installFolder, L"RuntimeBroker_rustdesk.exe");
+    DeleteRuntimeGeneratedFile(installFolder, L"RuntimeBroker_proteodesk.exe");
 
 LExit:
     ReleaseStr(pwzData);
@@ -781,6 +781,7 @@ UINT __stdcall RemoveAmyuniIdd(
     WCHAR workDir[1024] = L"";
     DWORD fileAttributes = 0;
     HINSTANCE hi = 0;
+    HKEY originalKey = NULL;
 
     SYSTEM_INFO si;
     LPCWSTR exe = L"deviceinstaller64.exe";
@@ -790,6 +791,14 @@ UINT __stdcall RemoveAmyuniIdd(
 
     hr = WcaInitialize(hInstall, "RemoveAmyuniIdd");
     ExitOnFailure(hr, "Failed to initialize");
+
+    // The driver has one hardware ID for the whole computer, and RustDesk uses the same one.
+    // The installer and the MSI package of RustDesk both write this key.
+    if (RegOpenKeyExW(HKEY_CLASSES_ROOT, L".rustdesk", 0, KEY_READ, &originalKey) == ERROR_SUCCESS) {
+        RegCloseKey(originalKey);
+        WcaLog(LOGMSG_STANDARD, "RustDesk is installed, the shared display driver stays.");
+        goto LExit;
+    }
 
     UninstallDriver(L"usbmmidd", rebootRequired);
 

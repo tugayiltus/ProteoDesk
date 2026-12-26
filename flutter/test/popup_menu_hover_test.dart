@@ -2,8 +2,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_hbb/common.dart' show MyTheme;
-import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
+import 'package:proteodesk/common.dart' show MyTheme;
+import 'package:proteodesk/desktop/widgets/popup_menu.dart';
 
 import 'request_approval_menu_test.dart' as menu;
 

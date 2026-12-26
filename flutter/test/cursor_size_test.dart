@@ -3,12 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/desktop/pages/remote_page.dart';
-import 'package:flutter_hbb/models/input_model.dart';
-import 'package:flutter_hbb/models/model.dart';
-import 'package:flutter_hbb/native/custom_cursor.dart';
-import 'package:flutter_hbb/utils/image.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/desktop/pages/remote_page.dart';
+import 'package:proteodesk/models/input_model.dart';
+import 'package:proteodesk/models/model.dart';
+import 'package:proteodesk/native/custom_cursor.dart';
+import 'package:proteodesk/utils/image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:image/image.dart' as img;

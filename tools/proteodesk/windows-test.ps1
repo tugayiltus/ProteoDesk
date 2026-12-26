@@ -15,7 +15,7 @@ function Invoke-Msi([string] $action, [string] $package, [string] $log) {
     (Start-Process msiexec -ArgumentList $arguments -Wait -PassThru).ExitCode
 }
 
-function Get-Version {
-    Get-ItemProperty $productKeys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $Name } |
+function Get-Version([string] $product = $Name) {
+    Get-ItemProperty $productKeys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $product } |
         ForEach-Object { $_.DisplayVersion }
 }

@@ -14,6 +14,9 @@ pub mod win_device;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
+#[cfg(any(target_os = "macos", all(test, target_os = "linux")))]
+pub(crate) mod macos_names;
+
 #[cfg(target_os = "macos")]
 pub mod delegate;
 
@@ -257,23 +260,29 @@ mod tests {
     #[test]
     fn install_app_names_enforce_ascii_command_safety() {
         for app_name in [
-            "RustDesk",
-            "RustDesk-2",
+            "ProteoDesk",
+            "ProteoDesk-2",
             "A",
             "A-0",
-            "1RustDesk",
-            "_RustDesk",
-            "Rust_Desk",
+            "1ProteoDesk",
+            "_ProteoDesk",
+            "Proteo_Desk",
         ] {
             assert!(validate_install_app_name(app_name).is_ok(), "{app_name}");
         }
-        for app_name in ["", "Rust.Desk", "Rust Desk", "RüstDesk", "RustDesk;touch"] {
+        for app_name in [
+            "",
+            "Proteo.Desk",
+            "Proteo Desk",
+            "PröteoDesk",
+            "ProteoDesk;touch",
+        ] {
             assert!(validate_install_app_name(app_name).is_err(), "{app_name}");
         }
 
         #[cfg(windows)]
-        assert!(validate_install_app_name("-RustDesk").is_ok());
+        assert!(validate_install_app_name("-ProteoDesk").is_ok());
         #[cfg(target_os = "macos")]
-        assert!(validate_install_app_name("-RustDesk").is_err());
+        assert!(validate_install_app_name("-ProteoDesk").is_err());
     }
 }

@@ -50,7 +50,7 @@ pub enum GrabState {
 pub type NotifyMessageBox = fn(String, String, String, String) -> dyn Future<Output = ()>;
 
 // the executable name of the portable version
-pub const PORTABLE_APPNAME_RUNTIME_ENV_KEY: &str = "RUSTDESK_APPNAME";
+pub const PORTABLE_APPNAME_RUNTIME_ENV_KEY: &str = "PROTEODESK_APPNAME";
 
 pub const PLATFORM_WINDOWS: &str = "Windows";
 pub const PLATFORM_LINUX: &str = "Linux";
@@ -128,6 +128,7 @@ pub fn init_sodium() {
 }
 
 pub fn global_init() -> bool {
+    crate::identity::init();
     init_sodium();
     #[cfg(all(target_os = "linux", feature = "drm"))]
     crate::platform::linux::dispatch_wayland_display_probe();
@@ -1164,12 +1165,8 @@ pub fn do_check_software_update() -> ResultType<()> {
 
 #[inline]
 pub fn get_app_name() -> String {
+    crate::identity::init();
     hbb_common::config::APP_NAME.read().unwrap().clone()
-}
-
-#[inline]
-pub fn is_rustdesk() -> bool {
-    hbb_common::config::APP_NAME.read().unwrap().eq("RustDesk")
 }
 
 #[inline]
@@ -1179,10 +1176,9 @@ pub fn get_uri_prefix() -> String {
 
 #[cfg(target_os = "macos")]
 pub fn get_full_name() -> String {
-    format!(
-        "{}.{}",
-        hbb_common::config::ORG.read().unwrap(),
-        hbb_common::config::APP_NAME.read().unwrap(),
+    crate::platform::macos_names::full_name(
+        &hbb_common::config::ORG.read().unwrap(),
+        &get_app_name(),
     )
 }
 
@@ -2221,7 +2217,7 @@ pub fn check_process(arg: &str, mut same_uid: bool) -> bool {
         if same_uid && p.user_id() != my_uid {
             continue;
         }
-        // on mac, p.cmd() get "/Applications/RustDesk.app/Contents/MacOS/RustDesk", "XPC_SERVICE_NAME=com.carriez.RustDesk_server"
+        // on mac, p.cmd() get "/Applications/ProteoDesk.app/Contents/MacOS/ProteoDesk", "XPC_SERVICE_NAME=io.github.tugayiltus.ProteoDesk_server"
         let parg = if p.cmd().len() <= 1 { "" } else { &p.cmd()[1] };
         if arg.is_empty() {
             if !parg.starts_with("--") {
@@ -2444,10 +2440,10 @@ impl ThrottledInterval {
     }
 }
 
-pub type RustDeskInterval = ThrottledInterval;
+pub type ProteoDeskInterval = ThrottledInterval;
 
 #[inline]
-pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
+pub fn proteodesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
@@ -2459,7 +2455,7 @@ pub fn has_build_profile() -> bool {
 }
 
 /// Applies the profile of this build. A build with a profile takes no other custom client settings.
-fn load_build_profile(profile: Option<&str>) -> bool {
+pub(crate) fn load_build_profile(profile: Option<&str>) -> bool {
     let Some(profile) = profile.filter(|x| !x.is_empty()) else {
         return false;
     };
@@ -2471,6 +2467,7 @@ fn load_build_profile(profile: Option<&str>) -> bool {
 }
 
 pub fn load_custom_client() {
+    crate::identity::init();
     if load_build_profile(BUILD_PROFILE) {
         return;
     }
@@ -2571,7 +2568,9 @@ pub fn get_dst_align_rgba() -> usize {
     1
 }
 
+/// The signed text of RustDesk for custom clients. It keeps working in a build without a profile (ADR-0022).
 pub fn read_custom_client(config: &str) {
+    crate::identity::init();
     if load_build_profile(BUILD_PROFILE) {
         return;
     }
@@ -2600,7 +2599,11 @@ pub fn read_custom_client(config: &str) {
 fn apply_custom_client(mut data: HashMap<String, serde_json::Value>) {
     if let Some(app_name) = data.remove("app-name") {
         if let Some(app_name) = app_name.as_str() {
-            *config::APP_NAME.write().unwrap() = app_name.to_owned();
+            if crate::identity::is_name_of_original(app_name) {
+                log::error!("The name of a custom client must not begin with that of RustDesk");
+            } else {
+                *config::APP_NAME.write().unwrap() = app_name.to_owned();
+            }
         }
     }
 
@@ -2680,7 +2683,7 @@ pub fn get_builtin_option(key: &str) -> String {
 
 #[inline]
 pub fn is_custom_client() -> bool {
-    get_app_name() != "RustDesk"
+    get_app_name() != crate::identity::PRODUCT_NAME
 }
 
 pub fn verify_login(_raw: &str, _id: &str) -> bool {
@@ -3203,10 +3206,10 @@ mod tests {
     // The clock is paused, so a stalled runner cannot make two ticks look close together.
     #[allow(non_snake_case)]
     #[tokio::test(start_paused = true)]
-    async fn test_RustDesk_interval_sleep() {
+    async fn test_ProteoDesk_interval_sleep() {
         let base_intervals = [interval_maker, interval_at_maker];
         for (i, maker) in base_intervals.into_iter().enumerate() {
-            let mut timer = rustdesk_interval(maker());
+            let mut timer = proteodesk_interval(maker());
             let mut times = Vec::new();
             sleep(Duration::from_secs(3)).await;
             loop {

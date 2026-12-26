@@ -136,6 +136,8 @@ fn try_log(err: &String) {
 // of them falls back to displaying the key and still reads as a sentence.
 const WAYLAND_DECLINED: &str = "The screen sharing request was declined on the remote device";
 const WAYLAND_TIMED_OUT: &str = "The screen sharing request timed out on the remote device";
+// These texts go to the controlling side, which uses them as keys of its translations. Stock clients
+// know them with this name. The translations show the name of the product.
 const WAYLAND_NO_SESSION: &str = "RustDesk cannot reach the desktop session on the remote device, check that a desktop session is running and that RustDesk can use it";
 const WAYLAND_UNSUPPORTED: &str = "The desktop portal on the remote device is missing a capability needed for screen sharing or remote control, its backend may not be installed";
 const WAYLAND_PIPEWIRE_HANDOVER: &str = "Screen sharing was approved on the remote device, but the PipeWire connection could not be opened";
