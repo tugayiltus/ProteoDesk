@@ -189,6 +189,17 @@ async fn register(server: &str, id: &str) -> ResultType<bool> {
 /// The proof covers the address, and the certificate is always checked: otherwise a server in between could
 /// pass the proof on and change the answer.
 async fn send(address: &str, purpose: &str, body: &Value) -> ResultType<String> {
+    let answer = request(address, purpose, body, TIMEOUT).await?;
+    Ok(answer.error_for_status()?.text().await?)
+}
+
+/// Sends the proven request and returns its answer with any status. `timeout` includes the time to read the answer.
+pub(super) async fn request(
+    address: &str,
+    purpose: &str,
+    body: &Value,
+    timeout: Duration,
+) -> ResultType<reqwest::Response> {
     let client = create_http_client_async_with_url_strict(address).await?;
     let id = Config::get_id();
     let asked = client
@@ -206,7 +217,7 @@ async fn send(address: &str, purpose: &str, body: &Value) -> ResultType<String> 
     let message = signed_message(purpose, address, &id, &challenge, body.as_bytes());
     let answer = client
         .post(format!("{address}/api/devices/{purpose}"))
-        .timeout(TIMEOUT)
+        .timeout(timeout)
         .header("Content-Type", "application/json")
         .header("X-ProteoDesk-Device", id)
         .header("X-ProteoDesk-Challenge", challenge)
@@ -216,9 +227,8 @@ async fn send(address: &str, purpose: &str, body: &Value) -> ResultType<String> 
         )
         .body(body)
         .send()
-        .await?
-        .error_for_status()?;
-    Ok(answer.text().await?)
+        .await?;
+    Ok(answer)
 }
 
 /// Every field has its length in front, so that no two sets of fields give the same message.

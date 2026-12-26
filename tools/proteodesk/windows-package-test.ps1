@@ -37,6 +37,10 @@ function Get-Version {
 function Test-Installed([string] $when) {
     Check "${when}: the service runs" { (Get-Service $Name -ErrorAction SilentlyContinue).Status -eq 'Running' } 90
     Check "${when}: the program is there" { Test-Path $program }
+    Check "${when}: the check of updates refuses without a root of trust" {
+        '' | & "$env:ProgramFiles\$Name\proteodesk-update.exe" 2>$null
+        $LASTEXITCODE -eq 2
+    }
     Check "${when}: ID server of the profile" { (Get-Setting 'custom-rendezvous-server') -eq 'id.example.com' } 30
     Check "${when}: relay of the profile" { (Get-Setting 'relay-server') -eq 'relay.example.com:21117' }
     Check "${when}: management service of the profile" { (Get-Setting 'api-server') -eq 'https://desk.example.com' }

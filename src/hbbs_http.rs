@@ -8,6 +8,8 @@ pub mod account;
 mod device_requests;
 pub mod downloader;
 mod http_client;
+#[cfg(any(target_os = "windows", test))]
+pub(crate) mod managed_update;
 pub mod record_upload;
 pub mod sync;
 pub use http_client::{

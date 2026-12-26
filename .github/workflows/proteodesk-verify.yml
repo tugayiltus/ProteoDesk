@@ -17,6 +17,8 @@ concurrency:
 env:
   # The toolchain that upstream uses for its releases.
   RUST_VERSION: "1.75"
+  # The check of updates needs a newer one (ADR-0025).
+  UPDATE_RUST_VERSION: "1.100.0"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
 
 jobs:
@@ -32,6 +34,37 @@ jobs:
 
       - name: Test the check of profiles
         run: python3 tools/proteodesk/test_client_profile.py -v
+
+  update:
+    name: Check of updates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: proteodesk/update
+    steps:
+      - name: Check out the source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.UPDATE_RUST_VERSION }}
+          components: clippy, rustfmt
+
+      - name: Check the format
+        run: cargo fmt --check
+
+      - name: Check the code
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Remove each guard and expect its test to fail
+        run: python3 -B guards.py
 
   rust:
     name: Rust unit tests
