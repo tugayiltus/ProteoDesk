@@ -2518,6 +2518,10 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 /// The checked profile of this build (tools/proteodesk/client_profile.py), empty in a build without one.
 const BUILD_PROFILE: Option<&str> = option_env!("PROTEODESK_PROFILE");
 
+pub fn has_build_profile() -> bool {
+    BUILD_PROFILE.map_or(false, |x| !x.is_empty())
+}
+
 /// Applies the profile of this build. A build with a profile takes no other custom client settings.
 fn load_build_profile(profile: Option<&str>) -> bool {
     let Some(profile) = profile.filter(|x| !x.is_empty()) else {

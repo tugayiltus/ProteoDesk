@@ -33,6 +33,7 @@ class ProfileTest(unittest.TestCase):
                     "api-server": "https://desk.example.com",
                     "key": self.profile["key"],
                     "enable-tunnel": "N",
+                    "access-mode": "custom",
                     "approve-mode": "password",
                 },
             },
@@ -64,6 +65,13 @@ class ProfileTest(unittest.TestCase):
         self.refused("must be one of", fixed={"enable-audio": "maybe"})
         self.refused("in defaults and in fixed", fixed={"enable-audio": "N"})
         self.refused("connections", connections="none")
+
+    def test_the_access_mode_cannot_undo_a_fixed_permission(self):
+        self.refused("access-mode", defaults={"access-mode": "custom"})
+        for mode in ("full", "view"):
+            self.refused("access-mode", fixed={"enable-tunnel": "N", "access-mode": mode})
+        free = check(json.dumps({**self.profile, "fixed": {}, "defaults": {"access-mode": "view"}}))
+        self.assertNotIn("access-mode", free["override-settings"])
 
     def test_missing_and_double_fields(self):
         for field in ("name", "server", "key"):

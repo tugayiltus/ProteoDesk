@@ -42,6 +42,7 @@ function Test-Installed([string] $when) {
     Check "${when}: management service of the profile" { (Get-Setting 'api-server') -eq 'https://desk.example.com' }
     Check "${when}: key of the profile" { (Get-Setting 'key') -eq '11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=' }
     Check "${when}: fixed setting of the profile" { (Get-Setting 'enable-tunnel') -eq 'N' }
+    Check "${when}: access mode that keeps the fixed settings" { (Get-Setting 'access-mode') -eq 'custom' }
 }
 
 function Test-Removed([string] $when) {
@@ -60,6 +61,7 @@ Check 'install: default setting of the profile' { (Get-Setting 'enable-audio') -
 & $program --option enable-audio Y | Out-Null
 Check 'install: the user can change a default' { (Get-Setting 'enable-audio') -ne 'N' } 30
 & $program --option enable-tunnel Y | Out-Null
+& $program --option access-mode full | Out-Null
 & $program --option custom-rendezvous-server other.example.com | Out-Null
 Start-Sleep -Seconds 3
 Test-Installed 'after an attempt to change fixed settings'
@@ -84,6 +86,17 @@ Check 'rollback: the ID stays' { (Get-DeviceId) -eq $id }
 
 Check 'removal: msiexec' { (Invoke-Msi '/x' $Msi 'remove') -eq 0 }
 Test-Removed 'removal'
+
+# The stock client takes a server from the name of its file. A build with a profile must not.
+$renamed = "$(Split-Path $Exe)\$Name-host=other.example.com,key=other,.exe"
+Copy-Item $Exe $renamed
+Start-Process $renamed -ArgumentList '--server'
+$userLogs = "$env:APPDATA\$Name\log\server\*"
+Check 'renamed exe: it goes to the ID server of the profile' {
+    Select-String -Path $userLogs -SimpleMatch 'start rendezvous mediator of id.example.com' -Quiet -ErrorAction SilentlyContinue
+} 120
+Check 'renamed exe: it does not go to the server in its name' { -not (Select-String -Path $userLogs -SimpleMatch 'other.example.com' -Quiet) }
+Get-Process $Name | Stop-Process -Force
 
 Start-Process $Exe -ArgumentList '--silent-install'
 Test-Installed 'installation with the exe'

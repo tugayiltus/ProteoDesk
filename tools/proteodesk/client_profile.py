@@ -125,6 +125,10 @@ def check(content):
     defaults = settings(profile, "defaults")
     if both := fixed.keys() & defaults.keys():
         raise Refused(f"in defaults and in fixed: {', '.join(sorted(both))}")
+    if any(name.startswith("enable-") for name in fixed):
+        # The other access modes ignore the single permissions, so a user could switch a fixed one off.
+        if "access-mode" in defaults or fixed.setdefault("access-mode", "custom") != "custom":
+            raise Refused("access-mode: must be fixed to custom, or left out, when an enable- setting is fixed")
     fixed["custom-rendezvous-server"] = host(profile, "server")
     fixed["key"] = public_key(profile)
     if "relay" in profile:

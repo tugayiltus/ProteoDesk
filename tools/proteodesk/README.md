@@ -17,6 +17,8 @@ A profile is a folder with `profile.json` and, if wanted, `logo.png` and `icon.i
 | `defaults` | no | Settings that the user can change |
 | `fixed` | no | Settings that the user cannot change |
 
+Without `relay` or `api` the user can set these two. A fixed `enable-` setting also fixes `access-mode` to `custom`. A server in the name of the exe file has no effect in a build with a profile.
+
 `client_profile.py` holds the list of the allowed settings. It refuses everything else, also passwords, private keys, folders and commands.
 
 ```sh
