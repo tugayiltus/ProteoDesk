@@ -86,7 +86,7 @@ The workflows of this repository are the complete build instructions. They start
 | Package | Job | Computer |
 |---|---|---|
 | deb | `linux` in `.github/workflows/proteodesk-packages.yml` | Linux x86_64 |
-| dmg | `macos` in the same file | macOS on Apple silicon |
+| dmg | `macos` in the same file | macOS on Intel |
 | apk | `android` in the same file | Linux x86_64 |
 | msi and exe | `package` in `.github/workflows/proteodesk-windows.yml` | Windows x86_64 |
 
