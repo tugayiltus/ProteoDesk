@@ -1,0 +1,62 @@
+{
+  "component": "client",
+  "compatibility": {
+    "updates_from": "1.5.5",
+    "installed_kinds": [
+      "msi",
+      "deb",
+      "dmg",
+      "apk"
+    ]
+  },
+  "files": [
+    {
+      "name": "ProteoDesk-*.msi",
+      "kind": "msi",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "minimum_system": "Windows 10",
+      "stated_in": [
+        "../../.github/workflows/proteodesk-windows.yml",
+        "TargetVersion=Windows10"
+      ]
+    },
+    {
+      "name": "proteodesk-*.deb",
+      "kind": "deb",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "minimum_system": "Ubuntu 22.04",
+      "stated_in": [
+        "../../.github/workflows/proteodesk-packages.yml",
+        "runs-on: ubuntu-22.04"
+      ]
+    },
+    {
+      "name": "proteodesk-*.dmg",
+      "kind": "dmg",
+      "platform": "macos",
+      "architecture": "x86_64",
+      "minimum_system": "macOS 10.14",
+      "stated_in": [
+        "../../build.py",
+        "MACOSX_DEPLOYMENT_TARGET=10.14"
+      ]
+    },
+    {
+      "name": "proteodesk-*.apk",
+      "kind": "apk",
+      "platform": "android",
+      "architecture": "aarch64",
+      "minimum_system": "Android 5.1",
+      "stated_in": [
+        "../../flutter/android/app/build.gradle",
+        "minSdkVersion 22"
+      ]
+    },
+    {
+      "name": "*.cdx.json",
+      "kind": "sbom"
+    }
+  ]
+}
