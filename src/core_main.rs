@@ -633,7 +633,12 @@ pub fn core_main() -> Option<CoreMainAction> {
                         if let Some(name) = device_name {
                             body["device_name"] = serde_json::json!(name);
                         }
-                        let url = crate::ui_interface::get_api_server() + "/api/devices/cli";
+                        let api_server = crate::ui_interface::get_api_server();
+                        if api_server.is_empty() {
+                            println!("{}", crate::ui_interface::NO_API_SERVER);
+                            return None;
+                        }
+                        let url = api_server + "/api/devices/cli";
                         match crate::post_request_sync(url, body.to_string(), &header) {
                             Err(err) => println!("{}", err),
                             Ok(text) => {

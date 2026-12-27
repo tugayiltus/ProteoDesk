@@ -33,7 +33,7 @@ src/client/io_loop\.rs|flutter/lib/models/(group_model|model)\.dart  upgrade_(ru
 src/lang/\w+\.rs  \("upgrade_(rustdesk_server_pro|remote_rustdesk_client)_to_\{\}_tip", ".*"\),
 src/lang\.rs  RustDesk itself|"RustDesk"|\(\?:prote\?o\?\|rus\?t\?\)desk
 # The servers of the original vendor, recognized in the settings and never contacted
-src/(client|common)\.rs|tools/proteodesk/windows-update-test\.ps1  (https?://)?([\w-]+[.-])*rustdesk\.com\b|test_is_public_matches_rustdesk_root_domain
+src/(client|common)\.rs|tools/proteodesk/(windows-update-test\.ps1|client-guards\.sh)  (https?://)?([\w-]+[.-])*rustdesk\.com\b|test_is_public_matches_rustdesk_root_domain
 src/ui/index\.tis  url\.indexOf\('rustdesk'\)
 # Separation from an installed RustDesk, and the takeover of its settings on request
 src/identity\.rs  .*
