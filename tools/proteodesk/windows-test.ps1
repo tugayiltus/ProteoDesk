@@ -1,5 +1,5 @@
 # Shared parts of the tests on Windows. The script that takes them in has the parameters $Name and $Logs.
-$productKeys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+$productKeys = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
 
 function Check([string] $what, [scriptblock] $test, [int] $seconds = 0) {
     $end = (Get-Date).AddSeconds($seconds)
@@ -16,6 +16,13 @@ function Invoke-Msi([string] $action, [string] $package, [string] $log) {
 }
 
 function Get-Version([string] $product = $Name) {
-    Get-ItemProperty $productKeys | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $product } |
-        ForEach-Object { $_.DisplayVersion }
+    # An installer may remove a key while this reads the list. OpenSubKey gives nothing for a missing key, and fails otherwise.
+    $products = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($productKeys)
+    foreach ($entry in $products.GetSubKeyNames()) {
+        $key = $products.OpenSubKey($entry)
+        if (-not $key) { continue }
+        if ($key.GetValue('DisplayName') -eq $product) { $key.GetValue('DisplayVersion') }
+        $key.Dispose()
+    }
+    $products.Dispose()
 }
