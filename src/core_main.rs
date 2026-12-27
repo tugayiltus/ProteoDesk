@@ -114,6 +114,7 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
         return None;
     }
+    crate::identity::choose_id();
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]
