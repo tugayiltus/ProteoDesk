@@ -29,7 +29,7 @@ fn session_mapping_name(launch_name: &str) -> ResultType<Vec<u16>> {
     if !is_valid_portable_service_shmem_name(launch_name) {
         bail!("Invalid portable service shared-memory name");
     }
-    Ok(wide_string(&format!(r"Local\RustDesk.{launch_name}")))
+    Ok(wide_string(&format!(r"Local\ProteoDesk.{launch_name}")))
 }
 
 pub(super) struct Mapping {

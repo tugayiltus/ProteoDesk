@@ -1,5 +1,5 @@
 {
-  "name": "ProteoDeskTest",
+  "name": "TestDesk",
   "server": "id.example.com",
   "relay": "relay.example.com:21117",
   "api": "https://desk.example.com",

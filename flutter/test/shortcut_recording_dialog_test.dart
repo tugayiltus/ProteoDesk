@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/recording_dialog.dart';
-import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/shortcut_constants.dart';
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/common/widgets/keyboard_shortcuts/recording_dialog.dart';
+import 'package:proteodesk/common/widgets/keyboard_shortcuts/shortcut_constants.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Binding extends Fake implements RustdeskImpl {
+class _Binding extends Fake implements ProteodeskImpl {
   @override
   String translate(
           {required String name, required String locale, dynamic hint}) =>

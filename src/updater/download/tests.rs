@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn copy_and_verify_update_artifact_hashes_open_file_handle() {
     let test_dir = std::env::temp_dir().join(format!(
-        "rustdesk-updater-open-handle-sha256-test-{}",
+        "proteodesk-updater-open-handle-sha256-test-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&test_dir);
@@ -35,7 +35,7 @@ fn copy_and_verify_update_artifact_hashes_open_file_handle() {
 #[test]
 fn verified_download_replaces_symlink_without_touching_target() {
     let test_dir = std::env::temp_dir().join(format!(
-        "rustdesk-updater-symlink-test-{}",
+        "proteodesk-updater-symlink-test-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&test_dir);

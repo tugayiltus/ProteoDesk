@@ -266,6 +266,8 @@ pub fn set_local_option(key: String, value: String) {
     LocalConfig::set_option(key.clone(), value);
 }
 
+pub const NO_API_SERVER: &str = "No API server is configured";
+
 /// Resolve relative avatar path (e.g. "/avatar/xxx") to absolute URL
 /// by prepending the API server address.
 pub fn resolve_avatar_url(avatar: String) -> String {
@@ -1148,6 +1150,10 @@ pub fn deploy_device(token: String, new_id: Option<String>) -> DeployResult {
     if token.is_empty() {
         return DeployResult::Error("token is required!".to_owned());
     }
+    let api_server = get_api_server();
+    if api_server.is_empty() {
+        return DeployResult::Error(NO_API_SERVER.to_owned());
+    }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let local_id = Config::get_id();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -1161,7 +1167,7 @@ pub fn deploy_device(token: String, new_id: Option<String>) -> DeployResult {
         "pk": pk,
     });
     let header = "Authorization: Bearer ".to_owned() + token;
-    let url = get_api_server() + "/api/devices/deploy";
+    let url = api_server + "/api/devices/deploy";
     let text = match crate::post_request_sync(url, body.to_string(), &header) {
         Ok(text) => text,
         Err(err) => return DeployResult::Error(format!("Request failed: {}", err)),
@@ -1417,7 +1423,8 @@ async fn check_connect_status_(reconnect: bool, rx: mpsc::UnboundedReceiver<ipc:
 
     loop {
         if let Ok(mut c) = ipc::connect(1000, "").await {
-            let mut timer = crate::rustdesk_interval(time::interval(time::Duration::from_secs(1)));
+            let mut timer =
+                crate::proteodesk_interval(time::interval(time::Duration::from_secs(1)));
             loop {
                 tokio::select! {
                     res = c.next() => {

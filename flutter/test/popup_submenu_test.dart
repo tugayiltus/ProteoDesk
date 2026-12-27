@@ -2,7 +2,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
+import 'package:proteodesk/desktop/widgets/popup_menu.dart';
 import 'package:get/get.dart';
 
 import 'request_approval_menu_test.dart' as menu;

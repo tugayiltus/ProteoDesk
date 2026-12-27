@@ -1,8 +1,9 @@
 /// Url handler based on dbus
 ///
 /// Note:
-/// On linux, we use dbus to communicate between multiple rustdesk processes.
+/// On linux, we use dbus to communicate between multiple ProteoDesk processes.
 /// [Flutter]: handle uni links for linux
+use crate::identity::{APPLICATION_ID, PRODUCT_NAME};
 use dbus::blocking::Connection;
 use dbus_crossroads::{Crossroads, IfaceBuilder};
 use hbb_common::log;
@@ -10,7 +11,6 @@ use hbb_common::log;
 use std::collections::HashMap;
 use std::{error::Error, fmt, time::Duration};
 
-const DBUS_NAME: &str = "org.rustdesk.rustdesk";
 const DBUS_PREFIX: &str = "/dbus";
 const DBUS_METHOD_NEW_CONNECTION: &str = "NewConnection";
 const DBUS_METHOD_NEW_CONNECTION_ID: &str = "id";
@@ -18,12 +18,24 @@ const DBUS_METHOD_RETURN: &str = "ret";
 const DBUS_METHOD_RETURN_SUCCESS: &str = "ok";
 const DBUS_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// A client with an own name has an own bus name, so a link reaches the client that it was opened with.
+fn bus_name(app_name: &str) -> String {
+    if app_name == PRODUCT_NAME {
+        return APPLICATION_ID.to_owned();
+    }
+    let name: String = app_name
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect();
+    format!("{APPLICATION_ID}.client_{}", name.to_lowercase())
+}
+
 #[derive(Debug)]
 struct DbusError(String);
 
 impl fmt::Display for DbusError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "RustDesk DBus Error: {}", self.0)
+        write!(f, "ProteoDesk DBus Error: {}", self.0)
     }
 }
 
@@ -34,13 +46,14 @@ impl Error for DbusError {}
 /// [Tips]:
 /// How to test by CLI:
 /// - use dbus-send command:
-/// `dbus-send --session --print-reply --dest=org.rustdesk.rustdesk /dbus org.rustdesk.rustdesk.NewConnection string:'PEER_ID'`
+/// `dbus-send --session --print-reply --dest=io.github.tugayiltus.proteodesk /dbus io.github.tugayiltus.proteodesk.NewConnection string:'PEER_ID'`
 pub fn invoke_new_connection(uni_links: String) -> Result<(), Box<dyn Error>> {
     log::info!("Starting dbus service for uni");
     let conn = Connection::new_session()?;
-    let proxy = conn.with_proxy(DBUS_NAME, DBUS_PREFIX, DBUS_TIMEOUT);
+    let name = bus_name(&crate::get_app_name());
+    let proxy = conn.with_proxy(name.as_str(), DBUS_PREFIX, DBUS_TIMEOUT);
     let (ret,): (String,) =
-        proxy.method_call(DBUS_NAME, DBUS_METHOD_NEW_CONNECTION, (uni_links,))?;
+        proxy.method_call(name.as_str(), DBUS_METHOD_NEW_CONNECTION, (uni_links,))?;
     if ret != DBUS_METHOD_RETURN_SUCCESS {
         log::error!("error on call new connection to dbus server");
         return Err(Box::new(DbusError("not success".to_string())));
@@ -55,9 +68,10 @@ pub fn invoke_new_connection(uni_links: String) -> Result<(), Box<dyn Error>> {
 /// So it's suitable to spawn a new thread dedicated to dbus server.
 pub fn start_dbus_server() -> Result<(), Box<dyn Error>> {
     let conn: Connection = Connection::new_session()?;
-    let _ = conn.request_name(DBUS_NAME, false, true, false)?;
+    let name = bus_name(&crate::get_app_name());
+    let _ = conn.request_name(name.as_str(), false, true, false)?;
     let mut cr = Crossroads::new();
-    let token = cr.register(DBUS_NAME, handle_client_message);
+    let token = cr.register(name, handle_client_message);
     cr.insert(DBUS_PREFIX, &[token], ());
     cr.serve(&conn)?;
     Ok(())
@@ -89,4 +103,18 @@ fn handle_client_message(builder: &mut IfaceBuilder<()>) {
             return Ok((DBUS_METHOD_RETURN_SUCCESS.to_string(),));
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bus_name;
+
+    #[test]
+    fn each_client_name_has_a_bus_name_of_its_own() {
+        assert_eq!(bus_name("ProteoDesk"), "io.github.tugayiltus.proteodesk");
+        assert_eq!(
+            bus_name("Acme-Support"),
+            "io.github.tugayiltus.proteodesk.client_acmesupport"
+        );
+    }
 }

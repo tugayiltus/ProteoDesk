@@ -1,7 +1,5 @@
 name: ProteoDesk Flutter tests
 
-# Versions, patches and bridge steps follow the upstream bridge.yml and flutter-build.yml.
-# Keep them in step when upstream changes them.
 on:
   pull_request:
     branches:

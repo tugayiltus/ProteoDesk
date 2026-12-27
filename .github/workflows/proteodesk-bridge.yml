@@ -1,7 +1,6 @@
 name: ProteoDesk Flutter bridge
 
-# Called by the Flutter tests and by the Windows build. Versions, patches and steps follow the upstream bridge.yml.
-# Keep them in step when upstream changes them.
+# Called by the Flutter tests and by the Windows build.
 on:
   workflow_call:
 

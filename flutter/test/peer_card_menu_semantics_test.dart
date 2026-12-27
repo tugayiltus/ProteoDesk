@@ -3,7 +3,7 @@ import 'dart:ui' show PointerDeviceKind, SemanticsAction;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hbb/common/widgets/peer_card.dart';
+import 'package:proteodesk/common/widgets/peer_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

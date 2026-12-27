@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_hbb/generated_bridge.dart';
-import 'package:flutter_hbb/models/file_model.dart';
-import 'package:flutter_hbb/models/model.dart';
-import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:proteodesk/generated_bridge.dart';
+import 'package:proteodesk/models/file_model.dart';
+import 'package:proteodesk/models/model.dart';
+import 'package:proteodesk/models/platform_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 
@@ -72,7 +72,7 @@ class _SentRead {
   const _SentRead(this.path, this.includeHidden);
 }
 
-class _FileBinding extends Fake implements RustdeskImpl {
+class _FileBinding extends Fake implements ProteodeskImpl {
   int _jobId = 0;
   final emptyDirsDispatch = Completer<void>();
 

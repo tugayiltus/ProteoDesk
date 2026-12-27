@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Mutation test: take eleven guards of the ID change, the disconnect and the update download out of the client at once.
-# Each belongs to one test, and exactly these eleven tests must fail.
+# Mutation test: take twelve guards of the ID change, the disconnect, the update download and the API address out of the client at once.
+# Each belongs to one test, and exactly these twelve tests must fail.
 # The source is put back at the end. Do not edit it while this runs.
 # Needs the build prerequisites of .github/workflows/proteodesk-guards.yml. LOG_DIR names a folder that keeps the log.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-sources=(src/hbbs_http/device_requests.rs src/server/connection.rs src/hbbs_http/managed_update.rs)
+sources=(src/hbbs_http/device_requests.rs src/server/connection.rs src/hbbs_http/managed_update.rs src/common.rs)
 expected="a_connection_is_known_by_its_number_and_reference a_failed_report_keeps_the_old_id \
 a_file_that_the_service_does_not_have_ends_the_try \
 a_lost_registration_is_sent_again a_package_that_does_not_fit_the_list_is_not_kept_for_the_check \
 a_session_is_reported_only_after_it_has_ended \
 a_session_that_does_not_end_is_an_error all_files_of_an_offer_are_downloaded_once \
 an_id_is_taken_only_when_hbbs_accepts_it an_offer_with_a_path_as_a_name_is_refused \
-the_next_start_reports_how_the_installation_ended"
+the_next_start_reports_how_the_installation_ended without_a_server_there_is_no_api_address"
 originals="$(mktemp -d)"
 log="${LOG_DIR:-$originals}/client-guards.log"
 for source in "${sources[@]}"; do cp "$source" "$originals/$(basename "$source")"; done
@@ -23,8 +23,10 @@ restore() {
 trap restore EXIT
 python3 - "${sources[@]}" <<'PY'
 import sys
-requests, connection, update = sys.argv[1:]
+requests, connection, update, common = sys.argv[1:]
 for path, guard, removed in (
+    # without_a_server_there_is_no_api_address
+    (common, "    String::new()\n}", '    "https://admin.rustdesk.com".to_owned()\n}'),
     # an_id_is_taken_only_when_hbbs_accepts_it
     (requests, "Ok(UUID_MISMATCH | ID_EXISTS | INVALID_ID_FORMAT) => Ok(false)", "Ok(UUID_MISMATCH | ID_EXISTS | INVALID_ID_FORMAT) => Ok(true)"),
     # a_lost_registration_is_sent_again
@@ -53,7 +55,7 @@ for path, guard, removed in (
         sys.exit(f"stale: {guard}")
     open(path, "w", encoding="utf-8").write(text.replace(guard, removed))
 PY
-if cargo test --locked --lib -- device_requests managed_update sync a_connection_is_known 2>&1 | tee "$log"; then
+if cargo test --locked --lib -- device_requests managed_update sync a_connection_is_known without_a_server 2>&1 | tee "$log"; then
   echo "SURVIVED: every test passed" >&2
   exit 1
 fi
@@ -68,4 +70,4 @@ if [ "$failed" != "$expected" ]; then
   echo "The failed tests are not exactly the expected ones" >&2
   exit 1
 fi
-echo "All eleven guards were caught"
+echo "All twelve guards were caught"

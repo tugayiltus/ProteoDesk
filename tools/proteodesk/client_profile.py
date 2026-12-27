@@ -31,6 +31,8 @@ PICTURES = {
 MAX_PICTURE_BYTES = 1024 * 1024
 PUBLIC_KEY_BYTES = 32
 # The name becomes a folder, a service, a registry key and part of commands. So: no spaces and no special characters.
+# A client with such a name would share folders and services with ProteoDesk or RustDesk.
+TAKEN_NAMES = ("proteodesk", "rustdesk")
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]{1,30}[A-Za-z0-9]")
 HOST = re.compile(r"(?=.{1,253}(:|$))[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?")
 CONNECTIONS = {"both": "", "incoming": "incoming", "outgoing": "outgoing"}
@@ -119,8 +121,8 @@ def check(content):
     if missing := REQUIRED - profile.keys():
         raise Refused(f"missing fields: {', '.join(sorted(missing))}")
     name = text(profile, "name")
-    if not NAME.fullmatch(name) or name.lower().startswith("rustdesk"):
-        raise Refused("name: 3 to 32 letters, digits and dashes, starting with a letter, not RustDesk")
+    if not NAME.fullmatch(name) or name.lower().startswith(TAKEN_NAMES):
+        raise Refused("name: 3 to 32 letters, digits and dashes, starting with a letter, not with ProteoDesk or RustDesk")
     fixed = settings(profile, "fixed")
     defaults = settings(profile, "defaults")
     if both := fixed.keys() & defaults.keys():
@@ -162,12 +164,12 @@ def pictures(folder):
 
 
 def name_resources(resources, name):
-    """Puts the name into the file properties. Company and copyright stay: they name the author of the source."""
+    """Puts the name into the file properties. Company and copyright stay: they name the product and the author of the source."""
     for field, old, new in (
-        ("FileDescription", "RustDesk Remote Desktop", name),
-        ("InternalName", "rustdesk", name),
-        ("OriginalFilename", "rustdesk.exe", f"{name}.exe"),
-        ("ProductName", "RustDesk", name),
+        ("FileDescription", "ProteoDesk Remote Desktop", name),
+        ("InternalName", "proteodesk", name),
+        ("OriginalFilename", "proteodesk.exe", f"{name}.exe"),
+        ("ProductName", "ProteoDesk", name),
     ):
         before = f'VALUE "{field}", "{old}" '
         if resources.count(before) != 1:

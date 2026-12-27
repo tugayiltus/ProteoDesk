@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common/widgets/api_server_warning.dart';
-import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
-import 'package:flutter_hbb/common/widgets/toolbar.dart';
+import 'package:proteodesk/common/widgets/api_server_warning.dart';
+import 'package:proteodesk/common/widgets/setting_widgets.dart';
+import 'package:proteodesk/common/widgets/toolbar.dart';
 import 'package:get/get.dart';
 
 import '../../common.dart';

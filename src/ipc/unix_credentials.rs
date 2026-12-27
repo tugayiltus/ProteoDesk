@@ -53,7 +53,7 @@ mod tests {
     };
     use std::{env, fs, os::unix::fs::DirBuilderExt, path::Path, process::Stdio};
 
-    const ROLE: &str = "RUSTDESK_TEST_SYNC_PEER";
+    const ROLE: &str = "PROTEODESK_TEST_SYNC_PEER";
     const TEST_TIMEOUT_MS: u64 = 10_000;
     // libtest also exits successfully when an exact filter selects no tests.
     const OWNER_VERIFIED: i32 = 42;

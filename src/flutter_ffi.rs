@@ -41,6 +41,7 @@ lazy_static::lazy_static! {
 }
 
 fn initialize(app_dir: &str, custom_client_config: &str) {
+    crate::identity::init();
     // On mobile `global_init` below comes after the custom client's signature is verified.
     crate::common::init_sodium();
     flutter::async_tasks::start_flutter_async_runner();
@@ -2191,6 +2192,7 @@ pub fn main_set_home_dir(_home: String) {
 
 // This is a temporary method to get data dir for ios
 pub fn main_get_data_dir_ios(app_dir: String) -> SyncReturn<String> {
+    crate::identity::init();
     *config::APP_DIR.write().unwrap() = app_dir;
     let data_dir = config::Config::path("data");
     if !data_dir.exists() {
@@ -3085,6 +3087,7 @@ pub mod server_side {
         custom_client_config: JString,
     ) {
         log::debug!("startServer from jvm");
+        crate::identity::init();
         // Started at boot, the service runs without the Flutter side and its `initialize`.
         crate::common::init_sodium();
         let mut env = env;
@@ -3153,6 +3156,7 @@ pub mod server_side {
         _class: JClass,
         key: JString,
     ) -> jstring {
+        crate::identity::init();
         let mut env = env;
         let res = if let Ok(key) = env.get_string(&key) {
             let key: String = key.into();

@@ -25,7 +25,7 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(
             check(json.dumps(self.profile)),
             {
-                "app-name": "ProteoDeskTest",
+                "app-name": "TestDesk",
                 "default-settings": {"enable-audio": "N"},
                 "override-settings": {
                     "custom-rendezvous-server": "id.example.com",
@@ -42,7 +42,8 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(incoming["conn-type"], "incoming")
 
     def test_names(self):
-        for name in ("", "ab", "Acme Desk", "Acme&calc", "Acme\nDesk", "../Acme", "1Acme", "Acme-", "RustDesk", "a" * 33, 5):
+        taken = ("RustDesk", "rustdesk-2", "ProteoDesk", "proteodeskTest")
+        for name in ("", "ab", "Acme Desk", "Acme&calc", "Acme\nDesk", "../Acme", "1Acme", "Acme-", *taken, "a" * 33, 5):
             self.refused("name", name=name)
 
     def test_addresses(self):

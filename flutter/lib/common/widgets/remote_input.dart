@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 
-import 'package:flutter_hbb/models/platform_model.dart';
-import 'package:flutter_hbb/common.dart';
-import 'package:flutter_hbb/consts.dart';
-import 'package:flutter_hbb/models/model.dart';
-import 'package:flutter_hbb/models/input_model.dart';
+import 'package:proteodesk/models/platform_model.dart';
+import 'package:proteodesk/common.dart';
+import 'package:proteodesk/consts.dart';
+import 'package:proteodesk/models/model.dart';
+import 'package:proteodesk/models/input_model.dart';
 
 import './gestures.dart';
 
