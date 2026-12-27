@@ -3,6 +3,10 @@ name: ProteoDesk Flutter bridge
 # Called by the Flutter tests and by the builds of the packages.
 on:
   workflow_call:
+    inputs:
+      artifact:
+        type: string
+        default: flutter-bridge
 
 permissions:
   contents: read
@@ -99,7 +103,7 @@ jobs:
       - name: Hand the bridge to the next job
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: flutter-bridge
+          name: ${{ inputs.artifact }}
           path: |
             src/bridge_generated.rs
             src/bridge_generated.io.rs
@@ -113,6 +117,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: flutter-bridge-logs
+          name: ${{ inputs.artifact }}-logs
           path: ${{ runner.temp }}/logs
           retention-days: 7

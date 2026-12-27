@@ -36,12 +36,19 @@ on:
   schedule:
     - cron: "0 3 * * *" # 03:00 UTC
   workflow_dispatch:
+  # The release workflow calls it and keeps the packages for its next jobs.
+  workflow_call:
+    inputs:
+      keep:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A called workflow has the name of its caller here, so the name is written out.
+  group: proteodesk-packages-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -221,13 +228,21 @@ jobs:
             --version "$version" --commit "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/candidate.log"
           mv "$RUNNER_TEMP/sbom/candidate.json" "$RUNNER_TEMP/deb.json"
 
-      # Only the description is kept. The packages stay in the job.
+      # Only the description is kept. The package stays in the job, unless the release workflow asks for it.
       - name: Keep the description
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: candidate-deb
           path: ${{ runner.temp }}/deb.json
           retention-days: 30
+
+      - name: Keep the package for the release
+        if: inputs.keep
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-deb
+          path: ${{ runner.temp }}/sbom
+          retention-days: 1
 
       - name: Keep the logs of a failed run
         if: failure()
@@ -364,13 +379,21 @@ jobs:
             --version "$version" --commit "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/candidate.log"
           mv "$RUNNER_TEMP/sbom/candidate.json" "$RUNNER_TEMP/dmg.json"
 
-      # Only the description is kept. The packages stay in the job.
+      # Only the description is kept. The package stays in the job, unless the release workflow asks for it.
       - name: Keep the description
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: candidate-dmg
           path: ${{ runner.temp }}/dmg.json
           retention-days: 30
+
+      - name: Keep the package for the release
+        if: inputs.keep
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-dmg
+          path: ${{ runner.temp }}/sbom
+          retention-days: 1
 
       - name: Keep the logs of a failed run
         if: failure()
@@ -540,13 +563,21 @@ jobs:
             --version "$version" --commit "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/candidate.log"
           mv "$RUNNER_TEMP/sbom/candidate.json" "$RUNNER_TEMP/apk.json"
 
-      # Only the description is kept. The packages stay in the job.
+      # Only the description is kept. The package stays in the job, unless the release workflow asks for it.
       - name: Keep the description
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: candidate-apk
           path: ${{ runner.temp }}/apk.json
           retention-days: 30
+
+      - name: Keep the package for the release
+        if: inputs.keep
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-apk
+          path: ${{ runner.temp }}/sbom
+          retention-days: 1
 
       - name: Keep the logs of a failed run
         if: failure()
