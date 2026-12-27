@@ -343,7 +343,7 @@ jobs:
           $packages = "$env:RUNNER_TEMP\packages"
           ./tools/proteodesk/windows-update-test.ps1 -Name $env:CLIENT_NAME -Logs "$env:RUNNER_TEMP\logs" `
             -Msi "$packages\$env:MSI" -NewerMsi "$packages\$env:NEWER_MSI" -NextMsi "$packages\$env:NEXT_MSI" `
-            -RustVersion $env:UPDATE_RUST_VERSION
+            -Sbom "$env:RUNNER_TEMP\sbom\proteodesk-msi.cdx.json" -RustVersion $env:UPDATE_RUST_VERSION
 
       - name: Test ProteoDesk beside the stock RustDesk
         shell: pwsh

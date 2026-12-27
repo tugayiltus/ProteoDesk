@@ -1,4 +1,5 @@
-# Tests the check of updates on Windows with a real package: a signed one is taken, a changed one is refused.
+# Tests the check of updates on Windows with a real package: a signed one is taken. A changed one, one with a wrong key
+# and one with expired metadata are refused. Each package gets the release manifest of candidate.py.
 # Then an installed client takes signed packages from a stand-in of the management service and installs them by itself:
 # first one that still has the old program, which the client must report as failed, then one with a really newer program.
 # The keys are made here and thrown away. Run it only on a test computer, as administrator: it installs programs and,
@@ -10,6 +11,8 @@ param(
     [Parameter(Mandatory)] [string] $NewerMsi,
     # Has a higher version than both, and the program of that version.
     [Parameter(Mandatory)] [string] $NextMsi,
+    # The list of the components of the package.
+    [Parameter(Mandatory)] [string] $Sbom,
     [Parameter(Mandatory)] [string] $RustVersion,
     [Parameter(Mandatory)] [string] $Logs
 )
@@ -43,16 +46,18 @@ function Invoke-Publisher {
 function Get-VersionOf([string] $package) { [regex]::Match((Split-Path $package -Leaf), '\d+\.\d+\.\d+').Value }
 
 # Each device has its own folder for the accepted metadata.
-function Invoke-Check([string] $device) {
+function Invoke-Check([string] $device, [string] $incoming = 'incoming-1') {
     $request = @{
-        incoming = "$folder\incoming-1"; state = "$folder\$device"; version = (Get-VersionOf $NewerMsi)
+        incoming = "$folder\$incoming"; state = "$folder\$device"; version = (Get-VersionOf $NewerMsi)
         installed = (Get-VersionOf $Msi); platform = 'windows'; architecture = 'x86_64'; kind = 'msi'
     }
-    $answer = $request | ConvertTo-Json | & "$folder\target\release\proteodesk-update.exe"
+    $answer = $request | ConvertTo-Json | & "$folder\target\release\proteodesk-update.exe" 2> "$folder\$device.log"
     $code = $LASTEXITCODE
     # A refusal is an expected end. The runner takes the last code for the end of the whole script.
     $global:LASTEXITCODE = 0
-    @{ Code = $code; Answer = "$answer" }
+    $reason = "$(Get-Content "$folder\$device.log" -Raw)".Trim()
+    Write-Host "CHECK ${device}: code $code $reason"
+    @{ Code = $code; Answer = "$answer"; Reason = $reason }
 }
 
 # Makes an authority that this computer trusts, and a certificate for the name of the management service.
@@ -96,16 +101,24 @@ function Get-Request([string] $purpose, [switch] $AfterReport) {
     $all | Where-Object purpose -eq $purpose | ForEach-Object body
 }
 
-# Signs one package as a release. The metadata of each release needs a higher number than the one before.
+function Invoke-Candidate {
+    & python -B "$PSScriptRoot\candidate.py" @args
+    if ($LASTEXITCODE -ne 0) { throw "FAIL candidate.py $args" }
+}
+
+# The package has the name of the product in a release, not the name of the test profile.
+function Get-ReleaseName([string] $package) { "ProteoDesk-$(Get-VersionOf $package).msi" }
+
+# Describes and signs one package as a release. The metadata of each release needs a higher number than the one before.
 function Publish-Release([string] $package, [int] $number) {
     $files = "$folder\files-$number"
+    $version = Get-VersionOf $package
     New-Item -ItemType Directory $files | Out-Null
-    Copy-Item $package $files
-    @{
-        format = 1; product = 'proteodesk'; version = (Get-VersionOf $package); channel = 'stable'
-        updates_from = (Get-VersionOf $Msi)
-        packages = @(@{ platform = 'windows'; architecture = 'x86_64'; kind = 'msi'; file = (Split-Path $package -Leaf) })
-    } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM "$files\release-$(Get-VersionOf $package).json"
+    Copy-Item $package "$files\$(Get-ReleaseName $package)"
+    Copy-Item $Sbom $files
+    $commit = & git -C $PSScriptRoot rev-parse HEAD
+    Invoke-Candidate make $files --rules "$PSScriptRoot\candidate-rules.json" --version $version --commit $commit
+    Invoke-Candidate release "$files\release-$version.json" "$files\candidate.json" --channel stable
     Invoke-Publisher sign "$folder\keys" $files "$folder\incoming-$number" $number
 }
 
@@ -123,7 +136,7 @@ function Start-Case([string] $case, [string] $updates, [string] $package, [int] 
     $arguments = @(
         "`"$PSScriptRoot\update_service.py`"", '--files', "`"$folder\incoming-$number`"", '--log', "`"$requests`""
         '--certificate', "`"$folder\service.pem`"", '--key', "`"$folder\service.key`"", '--updates', $updates
-        '--version', (Get-VersionOf $package), '--package', (Split-Path $package -Leaf)
+        '--version', (Get-VersionOf $package), '--package', (Get-ReleaseName $package)
     )
     $script:service = Start-Process python -ArgumentList $arguments -PassThru -NoNewWindow
     Check "${case}: the stand-in answers" {
@@ -175,6 +188,7 @@ function Get-AskedServer {
 try {
     Invoke-Cargo build --example test_release
     Invoke-Publisher keys "$folder\keys"
+    Invoke-Publisher keys "$folder\foreign-keys"
     $env:PROTEODESK_UPDATE_ROOT = "$folder\keys\1.root.json"
     Invoke-Cargo build --bin proteodesk-update
 
@@ -194,6 +208,17 @@ try {
     $changed = Invoke-Check 'second'
     Check 'update: the changed package is refused' { $changed.Code -eq $refused -and $changed.Answer -eq '' }
     Copy-Item $NewerMsi $downloaded[0] -Force
+
+    Invoke-Publisher sign "$folder\foreign-keys" "$folder\files-1" "$folder\incoming-foreign" 1
+    $foreign = Invoke-Check 'third' 'incoming-foreign'
+    Check 'update: the package with a wrong key is refused' {
+        $foreign.Code -eq $refused -and $foreign.Answer -eq '' -and $foreign.Reason -like '*not signed with a trusted key'
+    }
+    Invoke-Publisher sign-expired "$folder\keys" "$folder\files-1" "$folder\incoming-expired" 1
+    $expired = Invoke-Check 'fourth' 'incoming-expired'
+    Check 'update: the package with expired metadata is refused' {
+        $expired.Code -ne 0 -and $expired.Answer -eq '' -and $expired.Reason -like '*has expired'
+    }
 
     $hosts = Get-Content $hostsFile -Raw
     Add-Content $hostsFile "`r`n127.0.0.1 $hostName $outsideHosts"
