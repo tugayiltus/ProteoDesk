@@ -42,6 +42,9 @@ jobs:
       - name: Look for names of the original product
         run: python3 tools/proteodesk/check_mentions.py
 
+      - name: Compare the license of the installer with LICENCE
+        run: python3 tools/proteodesk/installer_licence.py --check
+
   macos-scripts:
     name: Tests of the macOS update scripts
     runs-on: macos-15

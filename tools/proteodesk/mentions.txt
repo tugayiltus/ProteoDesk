@@ -1,7 +1,8 @@
 # Credit, license and change notices of the original project
 Cargo\.toml|libs/base/Cargo\.toml  The RustDesk Authors
 Cargo\.toml|libs/portable/Cargo\.toml|flutter/windows/runner/Runner\.rc|src/ui/index\.tis|flutter/lib/desktop/pages/desktop_setting_page\.dart  Purslane Tech Pte\. Ltd\.
-res/msi/Package/License\.rtf|res/msi/preprocess\.py  .+
+res/msi/Package/License\.rtf|tools/proteodesk/installer_licence\.py  ProteoDesk is a changed version of the RustDesk client\.
+res/msi/preprocess\.py  The code comes from the name, so RustDesk
 res/msi/Package/Language/WixExt_en-us\.wxl  .+
 # Links to reports and discussions of the original project that explain a piece of code
 .*  https?://github\.com/rustdesk/[\w-]+/(issues|pull|discussions|commit|blob|wiki)/\S+
