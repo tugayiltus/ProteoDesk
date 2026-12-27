@@ -79,6 +79,29 @@ The client asks for these orders itself. The server needs no open port on the ma
 
 The client also reports the start and end of connections, the start of file transfers and refused access attempts. It does not report the content of files, the screen or typed text. Tell the people who use the machine about these records if the law where you are requires it. An administrator sets how long they are kept, see the [web guide](https://github.com/tugayiltus/ProteoDesk-Server/blob/proteodesk/develop/docs/proteodesk/web/README.md#read-the-logs).
 
+## Build from source
+
+The workflows of this repository are the complete build instructions. They start on a clean computer, install every tool in a pinned version and end with a tested package.
+
+| Package | Job | Computer |
+|---|---|---|
+| deb | `linux` in `.github/workflows/proteodesk-packages.yml` | Linux x86_64 |
+| dmg | `macos` in the same file | macOS on Intel |
+| apk | `android` in the same file | Linux x86_64 |
+| msi and exe | `package` in `.github/workflows/proteodesk-windows.yml` | Windows x86_64 |
+
+Each package needs the generated files of `proteodesk-bridge.yml` first. In a fork, start the workflow by hand on the Actions page. On your own computer, run the commands of the job in their order:
+
+```sh
+git clone --recurse-submodules https://github.com/tugayiltus/ProteoDesk.git
+```
+
+The packages have no signature of Apple or Microsoft, so the system shows a warning.
+
+## Check a download
+
+There is no release yet. The [release guide](https://github.com/tugayiltus/ProteoDesk-Server/blob/proteodesk/develop/docs/proteodesk/release/README.md) says how to verify one, how a release is made and what happens when a key is lost or stolen. To compare files with their description only, use `python3 tools/proteodesk/candidate.py check FOLDER`.
+
 ## Build and update a Windows client
 
 You can build a Windows client with your own name, server and settings. See [Windows client with a profile](../../../tools/proteodesk/README.md). The build makes an MSI and an exe package. They have no signature, so Windows shows a warning.

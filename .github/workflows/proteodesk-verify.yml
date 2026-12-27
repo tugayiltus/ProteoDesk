@@ -48,6 +48,12 @@ jobs:
       - name: Test the check of release candidates
         run: python3 tools/proteodesk/candidate.py --self-test --rules tools/proteodesk/candidate-rules.json
 
+      - name: Test the check of the rights of the workflows
+        run: python3 tools/proteodesk/check_workflows.py --self-test
+
+      - name: Look for workflows with too many rights
+        run: python3 tools/proteodesk/check_workflows.py
+
       - name: Look for names of the original product
         run: python3 tools/proteodesk/check_mentions.py
 
