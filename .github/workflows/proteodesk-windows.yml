@@ -10,6 +10,7 @@ on:
       - .github/workflows/proteodesk-windows.yml
       - .github/workflows/proteodesk-bridge.yml
       - tools/proteodesk/client_profile.py
+      - tools/proteodesk/sbom.*
       - tools/proteodesk/windows-*.ps1
       - tools/proteodesk/update_service.py
       - tools/proteodesk/profiles/**
@@ -205,6 +206,12 @@ jobs:
           python generate.py -f ../../client/ -o . -e "../../client/$CLIENT_NAME.exe" 2>&1 | tee "$RUNNER_TEMP/logs/exe.log"
           cd ../..
           mv target/release/proteodesk-portable-packer.exe "$RUNNER_TEMP/packages/$CLIENT_NAME.exe"
+
+      - name: List the components of the package
+        run: |
+          set -euo pipefail
+          features=$(python build.py --portable --flutter --skip-portable-pack --hwcodec --vram --print-features)
+          tools/proteodesk/sbom.sh msi "$TRIPLET" "$features" "$RUNNER_TEMP/sbom" 2>&1 | tee "$RUNNER_TEMP/logs/sbom.log"
 
       # A package with a higher number and the same program does not show that the new program starts after an update.
       # Cargo builds only the client itself again. The changed files are put back and never committed.

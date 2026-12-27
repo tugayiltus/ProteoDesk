@@ -13,6 +13,7 @@ on:
       - tools/proteodesk/check_package.py
       - tools/proteodesk/check_mentions.py
       - tools/proteodesk/linux-package-test.sh
+      - tools/proteodesk/sbom.*
       - build.py
       - build.rs
       - Cargo.toml
@@ -191,6 +192,12 @@ jobs:
           cargo build --locked --lib --release --features "$features" 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
           python3 build.py "${options[@]}" --skip-cargo 2>&1 | tee "$RUNNER_TEMP/logs/package.log"
 
+      - name: List the components of the package
+        run: |
+          set -euo pipefail
+          features=$(python3 build.py --flutter --hwcodec --unix-file-copy-paste --print-features)
+          tools/proteodesk/sbom.sh deb x64-linux "$features" "$RUNNER_TEMP/sbom" 2>&1 | tee "$RUNNER_TEMP/logs/sbom.log"
+
       - name: Check the package
         run: |
           set -euo pipefail
@@ -316,6 +323,12 @@ jobs:
           codesign --force --sign - "$app/Contents/MacOS/service"
           codesign --force --sign - --entitlements flutter/macos/Runner/Release.entitlements "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: List the components of the package
+        run: |
+          set -euo pipefail
+          features=$(python3 build.py --flutter --hwcodec --unix-file-copy-paste --print-features)
+          tools/proteodesk/sbom.sh app x64-osx "$features" "$RUNNER_TEMP/sbom" 2>&1 | tee "$RUNNER_TEMP/logs/sbom.log"
 
       - name: Check the app
         run: |
@@ -470,6 +483,11 @@ jobs:
           sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/' android/app/build.gradle
           flutter build apk --release --target-platform android-arm64 --split-per-abi 2>&1 |
             tee "$RUNNER_TEMP/logs/package.log"
+
+      - name: List the components of the package
+        run: |
+          set -euo pipefail
+          tools/proteodesk/sbom.sh apk arm64-android flutter,hwcodec "$RUNNER_TEMP/sbom" 2>&1 | tee "$RUNNER_TEMP/logs/sbom.log"
 
       - name: Check the package
         run: |
