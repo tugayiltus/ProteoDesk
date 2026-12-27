@@ -45,6 +45,9 @@ jobs:
       - name: Look for inputs without a pin
         run: python3 tools/proteodesk/check_pins.py
 
+      - name: Test the check of release candidates
+        run: python3 tools/proteodesk/candidate.py --self-test --rules tools/proteodesk/candidate-rules.json
+
       - name: Look for names of the original product
         run: python3 tools/proteodesk/check_mentions.py
 

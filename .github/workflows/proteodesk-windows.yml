@@ -11,6 +11,7 @@ on:
       - .github/workflows/proteodesk-bridge.yml
       - tools/proteodesk/client_profile.py
       - tools/proteodesk/sbom.*
+      - tools/proteodesk/candidate*
       - tools/proteodesk/windows-*.ps1
       - tools/proteodesk/update_service.py
       - tools/proteodesk/profiles/**
@@ -300,6 +301,23 @@ jobs:
           { find client client-next client-default -type f; find "$(cygpath "$RUNNER_TEMP")/packages" -type f; } | LC_ALL=C sort |
             while read -r file; do echo "$(sha256sum < "$file" | cut -d ' ' -f 1)  ${file#"$(cygpath "$RUNNER_TEMP")/"}"; done > "$RUNNER_TEMP/checksums.txt"
           test -s "$RUNNER_TEMP/checksums.txt"
+
+      - name: Describe the release candidate
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
+          cp "$RUNNER_TEMP/packages/ProteoDesk-$version.msi" "$RUNNER_TEMP/sbom/"
+          python -B tools/proteodesk/candidate.py make "$RUNNER_TEMP/sbom" --rules tools/proteodesk/candidate-rules.json \
+            --version "$version" --commit "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/candidate.log"
+          mv "$RUNNER_TEMP/sbom/candidate.json" "$RUNNER_TEMP/msi.json"
+
+      # Only the description is kept. The packages stay in the job.
+      - name: Keep the description
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: candidate-msi
+          path: ${{ runner.temp }}/msi.json
+          retention-days: 30
 
       - name: Keep the checksums
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
