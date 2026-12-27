@@ -34,6 +34,54 @@ pub fn init() {
     });
 }
 
+/// The first automatic ID. RustDesk makes its own ones from the network card and has at most 536870911, so two programs on
+/// one computer would have the same ID.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const FIRST_AUTOMATIC_ID: u64 = 0x2000_0000;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const AFTER_AUTOMATIC_IDS: u64 = 1_000_000_000;
+
+/// The same computer and name always give the same ID: the processes of this client start side by side.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn automatic_id(name: &str, address: &[u8]) -> String {
+    use hbb_common::sha2::{Digest, Sha256};
+
+    let hash = Sha256::new()
+        .chain_update(name)
+        .chain_update([0u8])
+        .chain_update(address)
+        .finalize();
+    let number = hash[..8]
+        .iter()
+        .fold(0u64, |number, byte| number << 8 | u64::from(*byte));
+    (FIRST_AUTOMATIC_ID + number % (AFTER_AUTOMATIC_IDS - FIRST_AUTOMATIC_ID)).to_string()
+}
+
+/// Gives a new installation its ID. An installation with a settings file keeps the ID that it has.
+///
+/// It has to run after the name is known and before the first access to the settings: hbb_common takes the ID that it
+/// finds in the file, and otherwise makes the one of RustDesk.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub fn choose_id() {
+    use hbb_common::{log, mac_address::get_mac_address};
+
+    let file = config::Config::file();
+    let is_new = matches!(file.try_exists(), Ok(false));
+    let key = config::keys::OPTION_ALLOW_HOSTNAME_AS_ID;
+    if !is_new || config::option2bool(key, &crate::get_builtin_option(key)) {
+        return;
+    }
+    // Without an address hbb_common has no ID either, and tries again later.
+    let Ok(Some(address)) = get_mac_address() else {
+        log::warn!("No network card to make an ID from");
+        return;
+    };
+    let id = automatic_id(&crate::get_app_name(), &address.bytes());
+    if let Err(err) = config::store_path(file, std::collections::HashMap::from([("id", id)])) {
+        log::error!("Failed to store the new ID: {err}");
+    }
+}
+
 /// With such a name this client would use the folders, services and registry keys of RustDesk.
 pub fn is_name_of_original(name: &str) -> bool {
     name.to_lowercase()
@@ -116,6 +164,10 @@ mod tests {
         );
         assert!(Config::ipc_path("").contains(name));
         assert!(!Config::get_id().is_empty());
+        if entry == "core_main" || entry.starts_with('{') {
+            let address = hbb_common::mac_address::get_mac_address().unwrap().unwrap();
+            assert_eq!(Config::get_id(), automatic_id(name, &address.bytes()));
+        }
         LocalConfig::set_option("identity-test".to_owned(), "x".to_owned());
         #[cfg(target_os = "macos")]
         assert_eq!(
@@ -155,6 +207,49 @@ mod tests {
             let files = run("every_entry_point_has_the_default_name_and_folder", entry);
             check(&files, entry, PRODUCT_NAME);
         }
+    }
+
+    #[test]
+    fn an_automatic_id_is_never_one_of_rustdesk() {
+        let address = [0x02, 0x42, 0xac, 0x1f, 0xfd, 0x05];
+        let id = automatic_id(PRODUCT_NAME, &address);
+        assert_eq!(id, automatic_id(PRODUCT_NAME, &address));
+        assert_ne!(id, automatic_id("AcmeDesk", &address));
+        for last in 0..=u8::MAX {
+            let id = automatic_id(PRODUCT_NAME, &[0x02, 0x42, 0xac, 0x1f, 0xfd, last]);
+            assert_eq!(id.len(), 9, "{id}");
+            // hbb_common keeps 29 bits of the address for the ID of RustDesk.
+            assert!(id.parse::<u64>().unwrap() > 0x1FFF_FFFF, "{id}");
+        }
+    }
+
+    #[test]
+    fn an_existing_installation_keeps_its_id() {
+        if std::env::var_os(ENTRY).is_some() {
+            init();
+            let file = Config::file();
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "id = '123456789'").unwrap();
+            assert!(crate::core_main::core_main().is_some());
+            assert_eq!(Config::get_id(), "123456789");
+            std::process::exit(FINISHED);
+        }
+        run("an_existing_installation_keeps_its_id", "core_main");
+    }
+
+    #[test]
+    fn a_profile_can_still_take_the_name_of_the_computer() {
+        if let Ok(profile) = std::env::var(ENTRY) {
+            assert!(crate::common::load_build_profile(Some(&profile)));
+            assert!(crate::core_main::core_main().is_some());
+            let name = hbb_common::whoami::fallible::hostname().unwrap();
+            assert_eq!(Config::get_id(), name.replace(' ', "-"));
+            std::process::exit(FINISHED);
+        }
+        run(
+            "a_profile_can_still_take_the_name_of_the_computer",
+            r#"{"default-settings": {"allow-hostname-as-id": "Y"}}"#,
+        );
     }
 
     #[test]

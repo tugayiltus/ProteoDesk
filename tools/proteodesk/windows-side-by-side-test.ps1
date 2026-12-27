@@ -63,6 +63,12 @@ Test-Running $Name 'both'
 Test-Running $original 'both'
 Test-Unchanged $original $originalState 'both'
 Check 'both: ProteoDesk has settings of its own' { Test-Path "$serviceSettings\$Name\config\$Name.toml" } 60
+Check 'both: each has an ID of its own' {
+    $own = (& "$env:ProgramFiles\$Name\$Name.exe" --get-id | Out-String).Trim()
+    $other = (& "$env:ProgramFiles\$original\$original.exe" --get-id | Out-String).Trim()
+    Write-Host "$Name $own, $original $other"
+    $own -match '^\d{9}$' -and $other -match '^\d+$' -and $own -ne $other
+} 60
 $state = Get-State $Name
 Check 'both: nothing of ProteoDesk points to RustDesk' {
     # The signed printer driver keeps the name of its files.

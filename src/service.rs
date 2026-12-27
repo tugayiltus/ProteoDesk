@@ -15,5 +15,6 @@ fn main() {
         std::process::exit(0);
     }
     hbb_common::init_log(false, "service");
+    libproteodesk::identity::choose_id();
     crate::start_os_service();
 }
