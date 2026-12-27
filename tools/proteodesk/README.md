@@ -60,6 +60,16 @@ The earlier settings stay as they are. Do not run the earlier program with the s
 
 `windows-side-by-side-test.ps1` installs a ProteoDesk without a profile beside the stock RustDesk and shows that removing one leaves the other unchanged.
 
+## Packages for Linux, macOS and Android
+
+The workflow `proteodesk-packages.yml` builds a deb, an app and an apk without a profile and checks them on the runner. `check_package.py` compares names, files, scheme and icons with the source:
+
+```sh
+python3 tools/proteodesk/check_package.py deb proteodesk-1.5.5.deb   # or: app ProteoDesk.app, apk app-arm64-v8a-release.apk
+```
+
+`linux-package-test.sh` installs the deb beside the stock RustDesk, starts both services and removes ProteoDesk again. It changes the system, so run it only on a machine that is thrown away. The app has an ad-hoc signature and the apk a debug key: neither is meant for users.
+
 ## Logo and icons
 
 `render_brand.py` draws all icons, the banners and the preview picture for GitHub from the three files in `res/brand`. Change one of these files and run it, do not edit the written pictures. The letters of the name are outlines of the font Inter (SIL Open Font License 1.1).

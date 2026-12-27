@@ -36,8 +36,24 @@ jobs:
       - name: Test the check of names
         run: python3 tools/proteodesk/test_check_mentions.py -v
 
+      - name: Test the check of packages
+        run: python3 tools/proteodesk/test_check_package.py -v
+
       - name: Look for names of the original product
         run: python3 tools/proteodesk/check_mentions.py
+
+  macos-scripts:
+    name: Tests of the macOS update scripts
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Check out the source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test the scripts that replace an installed app
+        run: python3 res/update/test_macos_update_scripts.py -v
 
   update:
     name: Check of updates

@@ -46,6 +46,10 @@ tools/proteodesk/(client_profile|test_client_profile)\.py|tools/proteodesk/READM
 # The stock client in the test of the Windows packages
 \.github/workflows/proteodesk-windows\.yml  stock RustDesk|github\.com/rustdesk/rustdesk/releases/download/[\d.]+/rustdesk-[\d.]+-x86_64\.msi
 tools/proteodesk/windows-side-by-side-test\.ps1  .+
+\.github/workflows/proteodesk-packages\.yml  stock RustDesk|github\.com/rustdesk/rustdesk/releases/download/[\d.]+/rustdesk-[\d.]+-x86_64\.deb
+tools/proteodesk/linux-package-test\.sh  stock=rustdesk
+# Old names that the check of the packages has to refuse
+tools/proteodesk/test_check_package\.py  .+
 # This check
 tools/proteodesk/(mentions\.txt|(test_)?check_mentions\.py)  .+
 # Release format and server names of the original updater, which is switched off
@@ -72,5 +76,3 @@ docs/(README|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)-[A-Z]+\.md  .+
 res/rustdesk-server-pro-ar\.svg  .+
 # Translated store texts, open until L1 (open)
 fastlane/metadata/android/(es-ES|fr-FR|it-IT|nl-NL|pt-BR|zh-CN)/.+  .+
-# Old names in the ignore lists and in a project file of the development environment, which no build reads (open)
-(flutter/)?\.gitignore|flutter/android/flutter_hbb_android\.iml  .+
