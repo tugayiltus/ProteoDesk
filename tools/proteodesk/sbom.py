@@ -59,10 +59,10 @@ def run(*command: str, folder: Path = Path()) -> str:
     return subprocess.run(command, cwd=folder, check=True, stdout=subprocess.PIPE, text=True, encoding="utf-8").stdout
 
 
-def cargo(target: str, features: str, folder: Path = Path()) -> list[dict]:
+def cargo(target: str, features: str, folder: Path = Path(), toolchain: tuple[str, ...] = ()) -> list[dict]:
     options = ["--features", features] if features else []
     listed = run(
-        *("cargo", "tree", "--locked", "--target", target, *options, "--edges", "normal,no-proc-macro"),
+        *("cargo", *toolchain, "tree", "--locked", "--target", target, *options, "--edges", "normal,no-proc-macro"),
         *("--prefix", "none", "--no-dedupe", "--format", "{p}|{l}"),
         folder=folder,
     )
@@ -173,8 +173,9 @@ def collect(kind: str, features: str, installed: Path) -> dict[str, dict]:
     if kind == "app":
         found += pods()
     if kind == "msi":
-        found += cargo(TARGETS[kind], "", UPDATE)
-        found.append(rust(run("rustc", f"+{os.environ['UPDATE_RUST_VERSION']}", "--version")))
+        toolchain = f"+{os.environ['UPDATE_RUST_VERSION']}"
+        found += cargo(TARGETS[kind], "", UPDATE, (toolchain,))
+        found.append(rust(run("rustc", toolchain, "--version")))
         found += [component(name, version, f"pkg:generic/{name}@{version}", "") for name, version in WINDOWS_PARTS.items()]
     return {item["bom-ref"]: item for item in found}
 
