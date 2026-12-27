@@ -39,6 +39,12 @@ jobs:
       - name: Test the check of packages
         run: python3 tools/proteodesk/test_check_package.py -v
 
+      - name: Test the check of pinned inputs
+        run: python3 tools/proteodesk/check_pins.py --self-test
+
+      - name: Look for inputs without a pin
+        run: python3 tools/proteodesk/check_pins.py
+
       - name: Look for names of the original product
         run: python3 tools/proteodesk/check_mentions.py
 
