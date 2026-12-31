@@ -16,6 +16,9 @@ on:
       - tools/proteodesk/sbom.*
       - tools/proteodesk/candidate*
       - build.py
+      - proteodesk/update/**
+      - src/hbbs_http/managed_update.rs
+      - src/updater.rs
       - build.rs
       - Cargo.toml
       - Cargo.lock
@@ -57,6 +60,8 @@ env:
   RUST_VERSION: "1.75"
   # cidre, a library of the macOS client, needs a newer one.
   MACOS_RUST_VERSION: "1.81"
+  # The check of updates is a program of its own (ADR-0025).
+  UPDATE_RUST_VERSION: "1.100.0"
   FLUTTER_VERSION: "3.24.5"
   NDK_VERSION: r28c
   CARGO_NDK_VERSION: "3.1.2"
@@ -190,6 +195,14 @@ jobs:
           path: ${{ runner.temp }}/vcpkg-cache
           key: ${{ steps.vcpkg.outputs.cache-primary-key }}
 
+      # Without a root of trust, so that a package of this workflow refuses every update.
+      - name: Build the check of updates
+        working-directory: proteodesk/update
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$UPDATE_RUST_VERSION" --profile minimal
+          cargo "+$UPDATE_RUST_VERSION" build --release --locked 2>&1 | tee "$RUNNER_TEMP/logs/update.log"
+
       - name: Build the client
         run: |
           set -euo pipefail
@@ -198,7 +211,8 @@ jobs:
           sed -i 's/\["cdylib", "staticlib", "rlib"\]/["cdylib"]/' Cargo.toml
           features=$(python3 build.py "${options[@]}" --print-features)
           cargo build --locked --lib --release --features "$features" 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
-          python3 build.py "${options[@]}" --skip-cargo 2>&1 | tee "$RUNNER_TEMP/logs/package.log"
+          python3 build.py "${options[@]}" --skip-cargo \
+            --update-check proteodesk/update/target/release/proteodesk-update 2>&1 | tee "$RUNNER_TEMP/logs/package.log"
 
       - name: List the components of the package
         run: |
@@ -226,7 +240,8 @@ jobs:
           options=(--flutter --hwcodec --unix-file-copy-paste)
           features=$(python3 build.py "${options[@]}" --print-features)
           cargo build --locked --lib --release --features "$features" 2>&1 | tee "$RUNNER_TEMP/logs/build-next.log"
-          python3 build.py "${options[@]}" --skip-cargo 2>&1 | tee "$RUNNER_TEMP/logs/package-next.log"
+          python3 build.py "${options[@]}" --skip-cargo \
+            --update-check proteodesk/update/target/release/proteodesk-update 2>&1 | tee "$RUNNER_TEMP/logs/package-next.log"
           mv "proteodesk-$next.deb" "$RUNNER_TEMP/next.deb"
           # The steps below describe the package of the real version.
           cp -r "$RUNNER_TEMP/kept/." .
@@ -363,10 +378,19 @@ jobs:
           path: ${{ runner.temp }}/vcpkg-cache
           key: ${{ steps.vcpkg.outputs.cache-primary-key }}
 
+      # Without a root of trust, so that a package of this workflow refuses every update.
+      - name: Build the check of updates
+        working-directory: proteodesk/update
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$UPDATE_RUST_VERSION" --profile minimal
+          cargo "+$UPDATE_RUST_VERSION" build --release --locked 2>&1 | tee "$RUNNER_TEMP/logs/update.log"
+
       - name: Build the client
         run: |
           set -euo pipefail
-          python3 build.py --flutter --hwcodec --unix-file-copy-paste 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
+          python3 build.py --flutter --hwcodec --unix-file-copy-paste \
+            --update-check proteodesk/update/target/release/proteodesk-update 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
 
       # Without an identity. The build adds a program after Xcode has signed the app.
       - name: Give the app an ad-hoc signature
@@ -374,6 +398,7 @@ jobs:
           set -euo pipefail
           app=flutter/build/macos/Build/Products/Release/ProteoDesk.app
           codesign --force --sign - "$app/Contents/MacOS/service"
+          codesign --force --sign - "$app/Contents/MacOS/proteodesk-update"
           codesign --force --sign - --entitlements flutter/macos/Runner/Release.entitlements "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
 
@@ -552,6 +577,20 @@ jobs:
           cp target/aarch64-linux-android/release/liblibproteodesk.so "$libraries/libproteodesk.so"
           cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" \
             "$libraries/"
+
+      # Without a root of trust, so that a package of this workflow refuses every update.
+      - name: Build the check of updates
+        working-directory: proteodesk/update
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$UPDATE_RUST_VERSION" --profile minimal --target aarch64-linux-android
+          cargo "+$UPDATE_RUST_VERSION" ndk --platform 21 --target aarch64-linux-android build --release --locked 2>&1 |
+            tee "$RUNNER_TEMP/logs/update.log"
+          cp target/aarch64-linux-android/release/proteodesk-update \
+            "$GITHUB_WORKSPACE/flutter/android/app/src/main/jniLibs/arm64-v8a/libproteodesk_update.so"
 
       - name: Build the package
         working-directory: flutter

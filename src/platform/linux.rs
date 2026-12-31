@@ -1420,9 +1420,51 @@ fn force_stop_server() {
     sleep_millis(super::SERVICE_INTERVAL);
 }
 
+/// Whether dpkg installed this program.
+pub fn is_installed_from_deb() -> ResultType<bool> {
+    match Command::new("dpkg-query")
+        .arg("--search")
+        .arg(std::env::current_exe()?)
+        .output()
+    {
+        Ok(output) => Ok(output.status.success()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err.into()),
+    }
+}
+
+/// Starts the installation of a checked package and does not wait for its end.
+///
+/// The scripts of the package stop this service with all its processes, so the installation runs in a unit of its own.
+/// The fixed name of the unit prevents two installations at once.
+pub fn install_deb_as_root(package: &Path) -> ResultType<()> {
+    let output = Command::new("systemd-run")
+        .args([
+            "--unit=proteodesk-update",
+            "--collect",
+            "--setenv=DEBIAN_FRONTEND=noninteractive",
+            "apt-get",
+            "--assume-yes",
+            "--no-remove",
+            "--option=DPkg::Lock::Timeout=600",
+            "--option=Dpkg::Options::=--force-confold",
+            "install",
+        ])
+        .arg(package)
+        .output()?;
+    if !output.status.success() {
+        bail!(
+            "Cannot start the installation: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(())
+}
+
 pub fn start_os_service() {
     check_if_stop_service();
     stop_own_servers();
+    crate::hbbs_http::managed_update::start();
     let forced_display_server = std::env::var("PROTEODESK_FORCED_DISPLAY_SERVER")
         .ok()
         .filter(|value| !value.is_empty());

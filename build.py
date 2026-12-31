@@ -34,6 +34,7 @@ else:
     flutter_build_dir = 'build/linux/x64/release/bundle/'
 flutter_build_dir_2 = f'flutter/{flutter_build_dir}'
 skip_cargo = False
+update_check = None
 
 
 def get_deb_arch() -> str:
@@ -159,6 +160,11 @@ def make_parser():
         '--skip-cargo',
         action='store_true',
         help='Skip cargo build process, only flutter version + Linux supported currently'
+    )
+    parser.add_argument(
+        '--update-check',
+        type=os.path.abspath,
+        help='The built program of proteodesk/update, to pack it next to the client. Flutter version, deb and app'
     )
     if windows:
         parser.add_argument(
@@ -656,6 +662,11 @@ def stage_libdrmtap_into_deb(so_path):
     system2(f'ln -sf "{so_basename}" tmpdeb/usr/lib/proteodesk/libdrmtap.so.0')
 
 
+def pack_update_check(folder):
+    if update_check:
+        shutil.copy(update_check, os.path.join(folder, 'proteodesk-update'))
+
+
 def build_flutter_deb(version, features):
     if not skip_cargo:
         system2(f'cargo build --locked --features {features} --lib --release')
@@ -672,6 +683,7 @@ def build_flutter_deb(version, features):
     system2('rm tmpdeb/usr/bin/proteodesk || true')
     system2(
         f'cp -r {flutter_build_dir}/* tmpdeb/usr/share/proteodesk/')
+    pack_update_check('tmpdeb/usr/share/proteodesk')
     system2(
         'cp ../res/proteodesk.service tmpdeb/usr/share/proteodesk/files/systemd/')
     system2(
@@ -842,6 +854,7 @@ def build_flutter_dmg(version, features):
     system2(
         f'FLUTTER_XCODE_ARCHS={mac_arch} FLUTTER_XCODE_ONLY_ACTIVE_ARCH=YES flutter build macos --release')
     system2('cp -rf ../target/release/service ./build/macos/Build/Products/Release/ProteoDesk.app/Contents/MacOS/')
+    pack_update_check('build/macos/Build/Products/Release/ProteoDesk.app/Contents/MacOS')
     '''
     system2(
         "create-dmg --volname \"ProteoDesk Installer\" --window-pos 200 120 --window-size 800 400 --icon-size 100 --app-drop-link 600 185 --icon ProteoDesk.app 200 190 --hide-extension ProteoDesk.app proteodesk.dmg ./build/macos/Build/Products/Release/ProteoDesk.app")
@@ -897,8 +910,10 @@ def build_flutter_windows(version, features, skip_portable_pack):
 
 def main():
     global skip_cargo
+    global update_check
     parser = make_parser()
     args = parser.parse_args()
+    update_check = args.update_check
 
     # Before anything with a side effect: this is a query, and a caller uses it to build the very
     # binary it will then package. `get_features` stays the single definition of what a flag

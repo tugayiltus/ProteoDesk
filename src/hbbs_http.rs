@@ -8,7 +8,13 @@ pub mod account;
 mod device_requests;
 pub mod downloader;
 mod http_client;
-#[cfg(any(target_os = "windows", test))]
+#[cfg(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "android",
+    test
+))]
 pub(crate) mod managed_update;
 pub mod record_upload;
 pub mod sync;

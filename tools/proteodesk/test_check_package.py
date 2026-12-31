@@ -51,7 +51,7 @@ def apk():
         f"launchable-activity: name='{cp.IDENTIFIER}.MainActivity'  label=''\n",
         "manifest": 'A: android:scheme(0x01010027)="proteodesk" (Raw: "proteodesk")\n',
         "certificates": "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\n",
-        "files": [cp.APK_LIBRARY, "res/a.xml", "res/b.png"],
+        "files": [cp.APK_LIBRARY, cp.APK_UPDATE, "res/a.xml", "res/b.png"],
         "images": {"right", "other"},
     }
 
@@ -152,6 +152,7 @@ class PackageTests(unittest.TestCase):
             ("no old name in the manifest", put("manifest", 'android:scheme(0x0)="proteodesk"\nrustdesk')),
             ("no old name in the badging", replace("badging", "x='1'", "x='flutter_hbb'")),
             ("native library", drop_file(cp.APK_LIBRARY)),
+            ("check of updates", drop_file(cp.APK_UPDATE)),
             ("no path with an old name", add_file("lib/arm64-v8a/librustdesk.so")),
             ("signed with the debug key", put("certificates", "CN=Release")),
         ])

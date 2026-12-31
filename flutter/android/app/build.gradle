@@ -91,6 +91,11 @@ android {
         main.proto.includes += "message.proto"
     }
 
+    packagingOptions {
+        // The check of updates is a program of its own, and Android can start only an extracted file.
+        jniLibs.useLegacyPackaging = true
+    }
+
     compileOptions {
         coreLibraryDesugaringEnabled true
         targetCompatibility JavaVersion.VERSION_1_8

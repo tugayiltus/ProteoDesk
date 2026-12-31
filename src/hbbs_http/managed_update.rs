@@ -48,6 +48,9 @@ struct Offer {
 #[derive(Serialize, Deserialize)]
 struct Started {
     version: String,
+    /// Written by the installer of Android when it cannot install the package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
 }
 
 /// The management service.
@@ -125,8 +128,18 @@ async fn report_started(service: &impl Service, folder: &Path, installed: &str) 
         Err(err) if err.kind() == ErrorKind::NotFound => return Ok(()),
         Err(err) => return Err(err.into()),
     };
-    let failure = (started.version != installed)
-        .then(|| format!("The installation ended with version {installed}"));
+    let failure = if started.version == installed {
+        None
+    } else if started.error.is_none() && cfg!(target_os = "android") {
+        // The user has not agreed yet, or has said no.
+        return Ok(());
+    } else {
+        Some(
+            started
+                .error
+                .unwrap_or_else(|| format!("The installation ended with version {installed}")),
+        )
+    };
     report(service, &started.version, failure.as_deref()).await?;
     remove(&folder.join(INCOMING))?;
     Ok(fs::remove_file(note)?)
@@ -247,10 +260,19 @@ async fn download(service: &impl Service, folder: PathBuf, offer: &Offer) -> Res
     Ok(())
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) use install::check_update;
+#[cfg(target_os = "linux")]
+pub(crate) use install::start;
+#[cfg(target_os = "android")]
+pub(crate) use install::start_with;
 
-#[cfg(target_os = "windows")]
+#[cfg(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "android"
+))]
 mod install {
     use super::*;
     use crate::hbbs_http::device_requests;
@@ -265,9 +287,86 @@ mod install {
     const REQUEST_TIMEOUT: Duration = Duration::from_secs(60 * 60);
     const VERIFIER_TIMEOUT: Duration = Duration::from_secs(60 * 10);
     /// Installed next to the client, where only administrators can write.
+    #[cfg(target_os = "windows")]
     const VERIFIER: &str = "proteodesk-update.exe";
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    const VERIFIER: &str = "proteodesk-update";
+    /// Android installs, and lets an app start, only files that are named like a library.
+    #[cfg(target_os = "android")]
+    const VERIFIER: &str = "libproteodesk_update.so";
     /// The exit code of the verifier for an update that must not be installed.
     const REFUSED: i32 = 2;
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const FIRST_CHECK: Duration = Duration::from_secs(30);
+    /// Short, so that a check meets a maintenance window.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 30);
+
+    /// The folder of the programs that Android installed with the app.
+    #[cfg(target_os = "android")]
+    static PROGRAMS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    /// How long a user who did not agree to an update is not asked again.
+    #[cfg(target_os = "android")]
+    const ASK_AGAIN: Duration = Duration::from_secs(60 * 60 * 24);
+
+    /// Checks for updates until the program ends. Only for a client with a build profile: the package of the stock
+    /// client is updated by its user.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn start() {
+        if !crate::common::has_build_profile() {
+            return;
+        }
+        let spawned = std::thread::Builder::new()
+            .name("proteodesk-update".to_owned())
+            .spawn(|| {
+                std::thread::sleep(FIRST_CHECK);
+                loop {
+                    if let Err(err) = check_update() {
+                        log::error!("Error checking for updates: {err:#}");
+                    }
+                    std::thread::sleep(CHECK_INTERVAL);
+                }
+            });
+        if let Err(err) = spawned {
+            log::error!("Failed to start the check for updates: {err}");
+        }
+    }
+
+    /// The service of Android can start more than once in one process.
+    #[cfg(target_os = "android")]
+    pub(crate) fn start_with(programs: PathBuf) {
+        if PROGRAMS.set(programs).is_ok() {
+            start();
+        }
+    }
+
+    fn verifier() -> ResultType<PathBuf> {
+        #[cfg(target_os = "android")]
+        let folder = PROGRAMS
+            .get()
+            .context("The folder of the programs is not known")?;
+        #[cfg(target_os = "android")]
+        return Ok(folder.join(VERIFIER));
+        #[cfg(not(target_os = "android"))]
+        return Ok(std::env::current_exe()?.with_file_name(VERIFIER));
+    }
+
+    /// Whether the user was asked for this version a short time ago.
+    #[cfg(target_os = "android")]
+    fn was_asked(folder: &Path, version: &str) -> ResultType<bool> {
+        let note = folder.join(STARTED);
+        if !note.exists() {
+            return Ok(false);
+        }
+        let started: Started = serde_json::from_slice(&fs::read(&note)?)?;
+        // A clock that was set back gives an error: ask again.
+        let is_recent = fs::metadata(&note)?
+            .modified()?
+            .elapsed()
+            .is_ok_and(|age| age < ASK_AGAIN);
+        Ok(started.version == version && is_recent)
+    }
 
     struct Server {
         address: String,
@@ -295,6 +394,7 @@ mod install {
     #[derive(Deserialize)]
     struct Checked {
         file: PathBuf,
+        #[cfg(target_os = "windows")]
         sha256: String,
     }
 
@@ -318,12 +418,14 @@ mod install {
             "architecture": machine.architecture,
             "kind": machine.kind,
         });
-        let program = std::env::current_exe()?.with_file_name(VERIFIER);
-        let mut child = Command::new(&program)
+        let program = verifier()?;
+        let mut command = Command::new(&program);
+        #[cfg(target_os = "windows")]
+        command.creation_flags(winapi::um::winbase::CREATE_NO_WINDOW);
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
             .kill_on_drop(true)
             .spawn()
             .with_context(|| format!("Cannot start {}", program.display()))?;
@@ -355,6 +457,10 @@ mod install {
         let Some(offer) = offered(&service, machine).await? else {
             return Ok(None);
         };
+        #[cfg(target_os = "android")]
+        if was_asked(folder, &offer.version)? {
+            return Ok(None);
+        }
         download(&service, folder.join(INCOMING), &offer).await?;
         let package = match verify(folder, &offer, machine).await? {
             Ok(package) => package,
@@ -374,31 +480,94 @@ mod install {
         }))
     }
 
+    /// The type of the package that installed this client, `None` when no package of the service fits.
+    fn installed_kind() -> ResultType<Option<&'static str>> {
+        #[cfg(target_os = "windows")]
+        let kind = Some(if crate::platform::is_msi_installed()? {
+            "msi"
+        } else {
+            "exe"
+        });
+        #[cfg(target_os = "linux")]
+        let kind = crate::platform::linux::is_installed_from_deb()?.then_some("deb");
+        #[cfg(target_os = "macos")]
+        let kind = Some("dmg");
+        #[cfg(target_os = "android")]
+        let kind = Some("apk");
+        Ok(kind)
+    }
+
+    /// On Linux and macOS the sessions belong to other processes than the service that updates.
+    fn no_session_is_open() -> bool {
+        #[cfg(target_os = "windows")]
+        return crate::updater::has_no_active_conns();
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        return crate::updater::has_no_active_conns_ipc();
+        // Sessions to other devices do not count: the user of this device decides when to install.
+        #[cfg(target_os = "android")]
+        return crate::Connection::alive_conns().is_empty();
+    }
+
+    #[cfg(target_os = "windows")]
+    fn install(kind: &str, version: &str, package: &Checked) -> ResultType<()> {
+        crate::updater::update_new_version(kind == "msi", version, &package.file, &package.sha256);
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn install(_kind: &str, _version: &str, package: &Checked) -> ResultType<()> {
+        crate::platform::linux::install_deb_as_root(&package.file)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn install(_kind: &str, version: &str, package: &Checked) -> ResultType<()> {
+        crate::platform::update_from_dmg_as_root(&package.file.to_string_lossy(), version)
+    }
+
+    /// Android asks the user. The app writes into the note when the package cannot be installed.
+    #[cfg(target_os = "android")]
+    fn install(_kind: &str, _version: &str, package: &Checked) -> ResultType<()> {
+        scrap::android::call_main_service_set_by_name(
+            "install_update",
+            Some(&package.file.to_string_lossy()),
+            Some(&Config::path("updates").join(STARTED).to_string_lossy()),
+        )
+        .map_err(|err| anyhow!("Cannot start the installation: {err}"))
+    }
+
     pub(crate) fn check_update() -> ResultType<()> {
+        let Some(kind) = installed_kind()? else {
+            log::info!("This installation is not from a package that the service can update");
+            return Ok(());
+        };
         // Of the service account, so that no user can change the accepted metadata or a checked package.
         let folder = Config::path("updates");
         fs::create_dir_all(&folder)?;
-        let from_msi = crate::platform::is_msi_installed()?;
         let machine = Machine {
             version: crate::VERSION,
             platform: std::env::consts::OS,
             architecture: std::env::consts::ARCH,
-            kind: if from_msi { "msi" } else { "exe" },
+            kind,
         };
         let Some(Ready { version, package }) = prepare(&folder, &machine)? else {
             return Ok(());
         };
-        if !crate::updater::has_no_active_conns() {
+        if !no_session_is_open() {
             log::info!("Version {version} waits until no session is open");
             return Ok(());
         }
         let started = serde_json::to_vec(&Started {
             version: version.clone(),
+            error: None,
         })?;
         fs::write(folder.join(STARTED), started)?;
         log::info!("Installing version {version}");
-        crate::updater::update_new_version(from_msi, &version, &package.file, &package.sha256);
-        Ok(())
+        let result = install(kind, &version, &package);
+        if result.is_err() && !no_session_is_open() {
+            // A session began meanwhile. This is no failure of the version, so the next check tries again.
+            fs::remove_file(folder.join(STARTED))?;
+        }
+        result
     }
 }
 

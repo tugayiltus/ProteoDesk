@@ -39,6 +39,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
+import java.io.File
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import org.json.JSONException
@@ -50,6 +51,8 @@ import kotlin.math.min
 const val DEFAULT_NOTIFY_TITLE = "ProteoDesk"
 const val DEFAULT_NOTIFY_TEXT = "Service is running"
 const val DEFAULT_NOTIFY_ID = 1
+const val UPDATE_NOTIFY_ID = 2
+const val NOTIFY_CHANNEL_ID = "ProteoDesk"
 const val NOTIFY_ID_OFFSET = 100
 
 const val MIME_TYPE = MediaFormat.MIMETYPE_VIDEO_VP9
@@ -166,6 +169,7 @@ class MainService : Service() {
                     e.printStackTrace()
                 }
             }
+            "install_update" -> installUpdate(this, File(arg1), File(arg2))
             "stop_capture" -> {
                 Log.d(logTag, "from rust:stop_capture")
                 stopCapture()
@@ -254,6 +258,7 @@ class MainService : Service() {
         val homePath = applicationContext.getExternalFilesDir(null)?.absolutePath
             ?: applicationContext.filesDir.absolutePath
         FFI.startServer(configPath, homePath, "")
+        FFI.startUpdateCheck(applicationInfo.nativeLibraryDir)
         FFI.setInputServiceOpen(InputService.isOpen)
 
         createForegroundNotification()
@@ -817,7 +822,7 @@ class MainService : Service() {
     private fun initNotification() {
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationChannel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "ProteoDesk"
+            val channelId = NOTIFY_CHANNEL_ID
             val channelName = "ProteoDesk Service"
             val channel = NotificationChannel(
                 channelId,

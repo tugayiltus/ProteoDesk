@@ -3108,6 +3108,22 @@ pub mod server_side {
         std::thread::spawn(move || start_server(true));
     }
 
+    /// After `startServer`, which sets the folder of the settings.
+    #[no_mangle]
+    pub unsafe extern "system" fn Java_ffi_FFI_startUpdateCheck(
+        mut env: JNIEnv,
+        _class: JClass,
+        programs: JString,
+    ) {
+        match env.get_string(&programs) {
+            Ok(programs) => {
+                let programs: String = programs.into();
+                crate::hbbs_http::managed_update::start_with(programs.into());
+            }
+            Err(err) => log::error!("Cannot read the folder of the programs: {err}"),
+        }
+    }
+
     #[no_mangle]
     pub unsafe extern "system" fn Java_ffi_FFI_startService(_env: JNIEnv, _class: JClass) {
         log::debug!("startService from jvm");
