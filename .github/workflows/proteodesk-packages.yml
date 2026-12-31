@@ -211,12 +211,32 @@ jobs:
           set -euo pipefail
           python3 -B tools/proteodesk/check_package.py deb proteodesk-*.deb 2>&1 | tee "$RUNNER_TEMP/logs/check.log"
 
-      - name: Install the package beside the stock RustDesk
+      - name: Build a newer version for the test of the upgrade
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\([0-9.]*\)"$/\1/p' Cargo.toml | head -n 1)"
+          next="${version%.*}.$((${version##*.} + 1))"
+          files=(Cargo.toml Cargo.lock flutter/pubspec.yaml)
+          mkdir "$RUNNER_TEMP/kept"
+          cp --parents "${files[@]}" "$RUNNER_TEMP/kept/"
+          sed -i "s/^version = \"$version\"/version = \"$next\"/" Cargo.toml
+          sed -i "s/^version: $version+/version: $next+/" flutter/pubspec.yaml
+          # The build uses --locked. This writes the new version of the client to the lock file.
+          cargo update --workspace
+          options=(--flutter --hwcodec --unix-file-copy-paste)
+          features=$(python3 build.py "${options[@]}" --print-features)
+          cargo build --locked --lib --release --features "$features" 2>&1 | tee "$RUNNER_TEMP/logs/build-next.log"
+          python3 build.py "${options[@]}" --skip-cargo 2>&1 | tee "$RUNNER_TEMP/logs/package-next.log"
+          mv "proteodesk-$next.deb" "$RUNNER_TEMP/next.deb"
+          # The steps below describe the package of the real version.
+          cp -r "$RUNNER_TEMP/kept/." .
+
+      - name: Install the package beside the stock RustDesk and upgrade it
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/original.deb" "$ORIGINAL_DEB_URL"
           echo "$ORIGINAL_DEB_SHA256  $RUNNER_TEMP/original.deb" | sha256sum -c -
-          tools/proteodesk/linux-package-test.sh proteodesk-*.deb "$RUNNER_TEMP/original.deb" 2>&1 |
+          tools/proteodesk/linux-package-test.sh proteodesk-*.deb "$RUNNER_TEMP/next.deb" "$RUNNER_TEMP/original.deb" 2>&1 |
             tee "$RUNNER_TEMP/logs/install.log"
 
       - name: Describe the release candidate
