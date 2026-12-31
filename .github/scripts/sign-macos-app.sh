@@ -24,10 +24,12 @@ if [[ -d "$frameworks_path" ]]; then
   done < <(find "$frameworks_path" -depth -type d -name '*.framework' -print0)
 fi
 
-service_path="$app_path/Contents/MacOS/service"
-if [[ -f "$service_path" ]]; then
-  codesign "${sign_args[@]}" "$service_path"
-fi
+for program in service proteodesk-update; do
+  program_path="$app_path/Contents/MacOS/$program"
+  if [[ -f "$program_path" ]]; then
+    codesign "${sign_args[@]}" "$program_path"
+  fi
+done
 
 codesign "${sign_args[@]}" --generate-entitlement-der \
   --entitlements "$entitlements" "$app_path"

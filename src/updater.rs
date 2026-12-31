@@ -405,7 +405,7 @@ pub(crate) fn update_new_version(
 /// all GUI users, including the login-window server at UID 0. Falls back to
 /// false (assumes sessions active) on any IPC error to avoid updating during
 /// an unknown session state.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn has_no_active_conns_ipc() -> bool {
     let result = match hbb_common::tokio::runtime::Runtime::new() {
         Ok(rt) => rt.block_on(query_no_active_conns_ipc()),
@@ -425,11 +425,14 @@ pub fn has_no_active_conns_ipc() -> bool {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 async fn query_no_active_conns_ipc() -> ResultType<bool> {
     const IPC_TIMEOUT_MS: u64 = 1_000;
     // An empty GUI user set maps to UID 0 so LoginWindow must also confirm it is idle.
+    #[cfg(target_os = "macos")]
     let uids = crate::platform::get_logged_in_uids();
+    #[cfg(target_os = "linux")]
+    let uids = crate::ipc::running_server_uids_for_current_exe()?;
     for uid in uids {
         let mut conn = crate::ipc::connect_for_uid(IPC_TIMEOUT_MS, uid, "")
             .await
@@ -531,6 +534,12 @@ pub fn start_auto_update_macos() {
 #[cfg(target_os = "macos")]
 pub fn check_update_as_root() -> ResultType<bool> {
     let _update_lock = acquire_mac_update_lock()?;
+    // A client with its own profile gets updates only from its management service, never the stock package.
+    if crate::common::has_build_profile() {
+        crate::hbbs_http::managed_update::check_update()?;
+        // The short interval, so that the next check meets a maintenance window.
+        return Ok(true);
+    }
     // Allow-auto-update setting
     if !config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE) {
         log::info!("[root-update] Auto update is disabled, skipping.");

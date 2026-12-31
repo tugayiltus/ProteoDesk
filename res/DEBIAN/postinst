@@ -2,7 +2,8 @@
 
 set -e
 
-if [ "$1" = configure ]; then
+# abort-upgrade: a newer package was not installed, and its start already removed the service.
+if [ "$1" = configure ] || [ "$1" = abort-upgrade ]; then
 
 	INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')
 	ln -f -s /usr/share/proteodesk/proteodesk /usr/bin/proteodesk

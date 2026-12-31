@@ -68,7 +68,7 @@ The workflow `proteodesk-packages.yml` builds a deb, an app and an apk without a
 python3 tools/proteodesk/check_package.py deb proteodesk-1.5.5.deb   # or: app ProteoDesk.app, apk app-arm64-v8a-release.apk
 ```
 
-`linux-package-test.sh` installs the deb beside the stock RustDesk, starts both services and removes ProteoDesk again. It changes the system, so run it only on a machine that is thrown away. The app has an ad-hoc signature and the apk a debug key: neither is meant for users.
+`linux-package-test.sh` installs the deb beside the stock RustDesk, starts both services, upgrades ProteoDesk to a newer version, goes back and removes it again. ID, key and settings have to stay the same. It changes the system, so run it only on a machine that is thrown away. The app has an ad-hoc signature and the apk a debug key: neither is meant for users.
 
 ## Logo and icons
 

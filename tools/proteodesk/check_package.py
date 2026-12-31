@@ -27,6 +27,7 @@ DEB_ICONS = {
 }
 DEB_FILES = [
     "usr/share/proteodesk/proteodesk",
+    "usr/share/proteodesk/proteodesk-update",
     "usr/share/proteodesk/lib/libproteodesk.so",
     "usr/lib/proteodesk/libdrmtap.so.0",
 ]
@@ -38,10 +39,12 @@ DEB_TEXTS = {
 APP_FILES = [
     "Contents/MacOS/ProteoDesk",
     "Contents/MacOS/service",
+    "Contents/MacOS/proteodesk-update",
     "Contents/Frameworks/liblibproteodesk.dylib",
 ]
 APP_ICON = "Contents/Resources/AppIcon.icns"
 APK_LIBRARY = "lib/arm64-v8a/libproteodesk.so"
+APK_UPDATE = "lib/arm64-v8a/libproteodesk_update.so"
 APK_RESOURCES = "flutter/android/app/src/main/res"
 APK_DENSITIES = ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]
 
@@ -230,6 +233,7 @@ def check_apk(facts, version, icons):
     report.none("no old name in the manifest", old_names(facts["manifest"].splitlines()))
     report.none("no old name in the badging", old_names(badging.splitlines()))
     report.true("native library", APK_LIBRARY in files, f"{APK_LIBRARY} is missing")
+    report.true("check of updates", APK_UPDATE in files, f"{APK_UPDATE} is missing")
     report.none("no path with an old name", old_names(files))
     # The release key does not exist yet: the package has the key that the build tools make for each machine.
     report.true("signed with the debug key", "CN=Android Debug" in facts["certificates"], facts["certificates"])

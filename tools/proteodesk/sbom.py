@@ -172,10 +172,10 @@ def collect(kind: str, features: str, installed: Path) -> dict[str, dict]:
         found += gradle()
     if kind == "app":
         found += pods()
+    toolchain = f"+{os.environ['UPDATE_RUST_VERSION']}"
+    found += cargo(TARGETS[kind], "", UPDATE, (toolchain,))
+    found.append(rust(run("rustc", toolchain, "--version")))
     if kind == "msi":
-        toolchain = f"+{os.environ['UPDATE_RUST_VERSION']}"
-        found += cargo(TARGETS[kind], "", UPDATE, (toolchain,))
-        found.append(rust(run("rustc", toolchain, "--version")))
         found += [component(name, version, f"pkg:generic/{name}@{version}", "") for name, version in WINDOWS_PARTS.items()]
     return {item["bom-ref"]: item for item in found}
 
